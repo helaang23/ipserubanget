@@ -559,7 +559,8 @@
     if (a.type === "mscore") {
       const who = from || a.t; if (!who || M.sc[who] !== undefined) return false;
       if (!from && (!st.players[M.lt] || st.players[M.lt].id !== who)) return false;
-      M.sc[who] = Math.max(0, Math.min(99999, Math.round(+a.n || 0))); if (!from) M.lt++;
+      M.sc[who] = Math.max(0, Math.min(99999, Math.round(+a.n || 0)));
+      while (st.players[M.lt] && M.sc[st.players[M.lt].id] !== undefined) M.lt++;
     } else if (a.type === "mskip" && isHostAct(st, from)) st.players.forEach((p) => { if (M.sc[p.id] === undefined) M.sc[p.id] = 0; });
     else return false;
     return st.players.every((p) => M.sc[p.id] !== undefined);

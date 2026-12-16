@@ -279,7 +279,7 @@
       } else if (a.type === "answer" && st.phase === "duel") {
         const A = st.act;
         let who = from;
-        if (!from) who = A.ans[cur] === undefined ? cur : A.def;
+        if (!from) who = [cur, A.def].find((id) => A.ans[id] === undefined && !(st.bots && st.bots[id]));
         if ((who !== cur && who !== A.def) || A.ans[who] !== undefined) return st;
         A.ans[who] = a.i;
         if (A.ans[cur] !== undefined && A.ans[A.def] !== undefined) {
@@ -313,9 +313,9 @@
       else if (st.phase === "pick") panel = turnBanner(st, cur, `Giliran ke-${Math.floor(st.done / ids.length) + 1}/${st.R}`) + (mine ? `<p class="center">Ketuk wilayah bercahaya yang berbatasan dengan wilayahmu. Wilayah berwarna milik lawan = duel!</p>${tg.length ? "" : `<div class="center"><button class="btn" data-act="pass">Bertahan</button></div>`}` : waitMsg(`${nm(st, cur)} sedang menyusun strategi…`));
       else if (st.phase === "q") panel = `<div class="tag">🚩 Menguasai ${esc(N[A.i].n)} (${N[A.i].v}⭐)</div>` + questionHTML(A.q, { can: mine, chosen: null, reveal: false });
       else if (st.phase === "duel") {
-        const nextLocal = A.ans[cur] === undefined ? cur : A.def;
-        const myTurn = ctx.mode === "local" || ((ctx.me === cur || ctx.me === A.def) && A.ans[ctx.me] === undefined);
-        panel = `<div class="tag">⚔️ DUEL: ${nm(st, cur)} menyerang ${nm(st, A.def)} di ${esc(N[A.i].n)}</div>${ctx.mode === "local" ? `<p class="center"><b>${nm(st, nextLocal)}</b>, giliranmu menjawab (yang lain jangan melihat pilihanmu!)</p>` : ""}` + questionHTML(A.q, { can: myTurn, chosen: null, reveal: false }) + (ctx.mode !== "local" && !myTurn ? waitMsg("Menunggu jawaban penyerang & bertahan…") : "");
+        const nextLocal = [cur, A.def].find((id) => A.ans[id] === undefined && !(ctx.bots && ctx.bots[id]));
+        const myTurn = ctx.mode === "local" ? !!nextLocal : ((ctx.me === cur || ctx.me === A.def) && A.ans[ctx.me] === undefined);
+        panel = `<div class="tag">⚔️ DUEL: ${nm(st, cur)} menyerang ${nm(st, A.def)} di ${esc(N[A.i].n)}</div>${ctx.mode === "local" && nextLocal ? `<p class="center"><b>${nm(st, nextLocal)}</b>, giliranmu menjawab (yang lain jangan melihat pilihanmu!)</p>` : ""}` + questionHTML(A.q, { can: myTurn, chosen: null, reveal: false }) + (!myTurn ? waitMsg("Menunggu jawaban penyerang & bertahan…") : "");
       } else {
         panel = (A.q ? questionHTML(A.q, { can: false, chosen: A.ans[cur], reveal: true }) : "") + `<div class="result">${esc(A.msg)}</div>` + (A.i !== undefined ? `<div class="fact"><b>📍 ${esc(N[A.i].n)}</b><p>${esc(N[A.i].f)}</p></div>` : "") + nextBtn(ctx, mine);
       }
@@ -381,7 +381,7 @@
         const n = Object.keys(st.ans).length, my = ctx.me && st.ans[ctx.me];
         body = `<div class="kl-top"><span>Soal ${st.i + 1}/${st.qs.length}</span>${timer(st.ends, true)}<span>✋ ${n}/${ids.length}</span></div><div class="kl-q">${esc(q.q)}</div>`;
         if (ctx.mode === "local") {
-          body += `<div class="kl-opts">${q.o.map((o, i) => `<div class="kl-opt" style="--kc:${C[i]}"><b>${SH[i]} ${L[i]}</b> ${esc(o)}</div>`).join("")}</div><table class="kl-tbl">${st.players.map((p) => `<tr><td>${U.av(p)} ${esc(p.name)}${st.dblUsed[p.id] ? "" : ` <button class="btn sm ghost" data-act="dbl" data-t="${p.id}">2×</button>`}${st.dbl[p.id] ? " 🔥2×" : ""}</td><td>${st.ans[p.id] ? `✔️ ${L[st.ans[p.id].i]}` : q.o.map((_, i) => `<button class="kl-mini" style="--kc:${C[i]}" data-act="answer" data-t="${p.id}" data-i="${i}">${L[i]}</button>`).join("")}</td></tr>`).join("")}</table><div class="center">${hostBtn(ctx, "reveal", "Tampilkan jawaban", "")}</div>`;
+          body += `<div class="kl-opts">${q.o.map((o, i) => `<div class="kl-opt" style="--kc:${C[i]}"><b>${SH[i]} ${L[i]}</b> ${esc(o)}</div>`).join("")}</div><table class="kl-tbl">${st.players.map((p) => `<tr><td>${U.av(p)} ${esc(p.name)}${st.dblUsed[p.id] ? "" : ` <button class="btn sm ghost" data-act="dbl" data-t="${p.id}">2×</button>`}${st.dbl[p.id] ? " 🔥2×" : ""}</td><td>${st.ans[p.id] ? `✔️ ${L[st.ans[p.id].i]}` : ctx.bots && ctx.bots[p.id] ? "🤖 berpikir…" : q.o.map((_, i) => `<button class="kl-mini" style="--kc:${C[i]}" data-act="answer" data-t="${p.id}" data-i="${i}">${L[i]}</button>`).join("")}</td></tr>`).join("")}</table><div class="center">${hostBtn(ctx, "reveal", "Tampilkan jawaban", "")}</div>`;
         } else if (my) body += `<div class="card center"><div class="big-emoji">⏳</div><p>Jawabanmu terkunci: <b>${L[my.i]}</b>${st.dbl[ctx.me] ? " 🔥2×" : ""}</p></div>`;
         else body += `<div class="kl-opts">${q.o.map((o, i) => `<button class="kl-opt big" style="--kc:${C[i]}" data-act="answer" data-i="${i}"><b>${SH[i]}</b> ${esc(o)}</button>`).join("")}</div>${!st.dblUsed[ctx.me] ? `<div class="center"><button class="btn ghost" data-act="dbl">🔥 Pakai 2× poin untuk soal ini</button></div>` : st.dbl[ctx.me] ? `<p class="center">🔥 2× aktif!</p>` : ""}${hostOK(ctx) ? `<div class="center"><button class="btn sm ghost" data-act="reveal">Akhiri soal</button></div>` : ""}`;
       } else if (st.phase === "rev") {
@@ -442,7 +442,7 @@
         if (rev) {
           body += `<div class="card win"><div class="tb-small">Jawabannya</div><h2>${esc(item[0])}</h2></div><div class="kl-lb">${st.players.map((p) => { const g = st.g[p.id]; return `<div class="kl-row">${U.av(p)} <b>${esc(p.name)}</b> <span>${g ? `${g.i === st.order[st.r] ? "✅" : "❌"} ${esc(L[g.i][0])} (petunjuk ${g.k})` : "— tidak menebak"}</span><span class="kl-gain">+${g && g.pts ? g.pts : 0}</span></div>`; }).join("")}</div><div class="center">${hostBtn(ctx, "next", st.r + 1 >= st.order.length ? "🏆 Hasil akhir" : "Ronde berikutnya ➜")}</div>`;
         } else if (ctx.mode === "local") {
-          body += `<div class="sa-opts">${st.opts.map((o, i) => `<span class="chip">${"ABCDEFGH"[i]}. ${esc(L[o][0])}</span>`).join("")}</div><table class="kl-tbl">${st.players.map((p) => `<tr><td>${U.av(p)} ${esc(p.name)}</td><td>${st.g[p.id] ? `🔒 ${"ABCDEFGH"[st.opts.indexOf(st.g[p.id].i)]} (petunjuk ${st.g[p.id].k})` : st.opts.map((_, i) => `<button class="kl-mini" data-act="guess" data-t="${p.id}" data-i="${i}">${"ABCDEFGH"[i]}</button>`).join("")}</td></tr>`).join("")}</table><div class="center gc-btns">${hostOK(ctx) ? `<button class="btn ghost" data-act="more">Petunjuk berikutnya</button><button class="btn" data-act="reveal">Ungkap</button>` : ""}</div>`;
+          body += `<div class="sa-opts">${st.opts.map((o, i) => `<span class="chip">${"ABCDEFGH"[i]}. ${esc(L[o][0])}</span>`).join("")}</div><table class="kl-tbl">${st.players.map((p) => `<tr><td>${U.av(p)} ${esc(p.name)}</td><td>${st.g[p.id] ? `🔒 ${"ABCDEFGH"[st.opts.indexOf(st.g[p.id].i)]} (petunjuk ${st.g[p.id].k})` : ctx.bots && ctx.bots[p.id] ? "🤖 mengamati…" : st.opts.map((_, i) => `<button class="kl-mini" data-act="guess" data-t="${p.id}" data-i="${i}">${"ABCDEFGH"[i]}</button>`).join("")}</td></tr>`).join("")}</table><div class="center gc-btns">${hostOK(ctx) ? `<button class="btn ghost" data-act="more">Petunjuk berikutnya</button><button class="btn" data-act="reveal">Ungkap</button>` : ""}</div>`;
         } else {
           const my = st.g[ctx.me];
           body += my ? `<div class="card center">🔒 Tebakanmu: <b>${esc(L[my.i][0])}</b> (petunjuk ${my.k})</div>` : `<div class="sa-opts">${st.opts.map((o, i) => `<button class="mg-opt" data-act="guess" data-i="${i}">${esc(L[o][0])}</button>`).join("")}</div>`;

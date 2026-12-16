@@ -80,15 +80,15 @@
     <section class="solo-hub" aria-labelledby="solo-hub-title">
       <div class="solo-hub-heading"><span class="solo-hub-icon">🎮</span><div><span class="solo-hub-kicker">MODE OFFLINE · BISA MAIN SENDIRI</span><h2 id="solo-hub-title">Pilih permainanmu</h2><p>Bisa dimainkan tanpa internet, kapan saja.</p></div></div>
       <div class="solo-hub-grid">
-        <article class="solo-hub-card"><div class="solo-hub-card-icon">🤖</div><div><span class="solo-hub-kicker">7 SOAL · PILIH KESULITAN</span><h3>Lawan Bot</h3><p>Tanding satu lawan satu. Atur bot ke Santai, Seimbang, Tantangan, atau Adaptif.</p><a class="btn" href="#/bot">Mulai Lawan Bot →</a></div></article>
-        <article class="solo-hub-card"><div class="solo-hub-card-icon">🏆</div><div><span class="solo-hub-kicker">9 SOAL · 2 TIM BOT</span><h3>Lomba Cerdas Cermat</h3><p>Main LCC dalam babak wajib, lemparan, dan rebutan. Kesulitan bot bisa diatur.</p><a class="btn ghost" href="#/lcc">Mulai LCC →</a></div></article>
+        <article class="solo-hub-card"><div class="solo-hub-card-icon">🤖</div><div><span class="solo-hub-kicker">SEMUA GAME · 4 TINGKAT</span><h3>Arena Bot</h3><p>Main Tambang, Saudagar, Rebut Wilayah, Kuis Kilat, Siapa Aku, Jelajah Papan, Duel Otak, dan LCC melawan bot: Mudah, Sedang, Sulit, atau Adaptif.</p><a class="btn" href="#/arena">Masuk Arena Bot →</a> <a class="btn ghost sm" href="#/bot">⚔️ Tanding cepat</a></div></article>
+        <article class="solo-hub-card"><div class="solo-hub-card-icon">🏆</div><div><span class="solo-hub-kicker">WAJIB · LEMPARAN · REBUTAN</span><h3>Lomba Cerdas Cermat</h3><p>LCC dengan bel 🔔: lawan regu bot, teman di satu HP, atau online. Pilih soal satu bab atau seluruh mata pelajaran.</p><a class="btn" href="#/lcc">Mulai LCC →</a> <a class="btn ghost sm" href="#/lcc-cepat">🎖️ LCC kilat</a></div></article>
       </div>
     </section>
     <section class="hero">
       <div class="hero-txt">
         <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
         <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah, ⚡ kuis kilat live, 🔎 tebak sistem pemerintahan, serta materi ideologi dunia. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
-        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/bot">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
+        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/arena">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
         ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
       </div>
       <div class="hero-art">${U.pyramidHTML(["Kamu", "Ani", "Budi", "Citra", "Dodi", "Eka"].map((n, i) => ({ p: { name: i === 0 && name ? name : n, c: i }, pts: [30, 24, 22, 15, 14, 12][i] })))}</div>
@@ -129,6 +129,7 @@
   /* ---------------- Halaman bab ---------------- */
   function chapter(id, tab) {
     const c = getCh(id); if (!c) return home();
+    store.set("ipseru-lastch", id);
     const s = subj(c.subject), P = Profile.c(id);
     tab = tab || "main";
     app.innerHTML = `
@@ -157,7 +158,7 @@
       const gs = gamesFor(c), khas = gs.find((g) => g.id === c.khas);
       const gcard = (g, feat) => `
         <div class="game-card${feat ? " feat khas" : ""}">${feat ? `<span class="ribbon">⭐ Game Khas Bab Ini</span>` : ""}<div class="gc-ic">${g.icon}</div><h3>${g.name}</h3><div class="gc-pl">${g.min}–${g.max} pemain</div><p>${g.desc}</p>
-        <div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${g.id}/${id}">🌐 Online</a></div></div>`;
+        <div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${g.id}/${id}">🌐 Online</a>${g.bot ? `<a class="btn ghost" href="#/setup/${g.id}/${id}/bot">🤖 Lawan Bot</a>` : ""}</div></div>`;
       tc.innerHTML = `${khas ? `<div class="khas-wrap">${gcard(khas, 1)}</div>` : ""}<h3 class="sec">👥 Game Multipemain Lainnya</h3><div class="game-grid">${gs.filter((g) => g !== khas).map((g) => gcard(g)).join("")}</div>
         <h3 class="sec">🙋 Latihan Solo</h3><div class="game-grid">
         ${c.sort ? `<div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>` : ""}
@@ -253,11 +254,33 @@
   }
   function readOpts(root) { const o = {}; root.querySelectorAll("[data-opt]").forEach((s) => (o[s.dataset.opt] = s.value)); return o; }
 
+  /* ---------------- Arena Bot: pilih bab & game, lawan bot (offline) ---------------- */
+  const lastCh = () => (getCh(store.get("ipseru-lastch")) ? store.get("ipseru-lastch") : "pancasila");
+  function arena(chId) {
+    const c = getCh(chId || lastCh()) || CONTENT.chapters[0];
+    const gs = gamesFor(c).filter((g) => g.bot).sort((a, b) => (b.id === c.khas) - (a.id === c.khas) || (b.id === "lcc") - (a.id === "lcc"));
+    app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a> › 🤖 Arena Bot</div>
+    <section class="card arena-head"><div class="big-emoji">🤖</div><div><h1>Arena Bot</h1><p>Main sendiri kapan saja, bahkan tanpa internet. Pilih materi, pilih game, lalu atur jumlah bot dan tingkat kesulitannya: <b>Mudah</b>, <b>Sedang</b>, <b>Sulit</b>, atau <b>Adaptif</b> (bot menguat saat kamu unggul dan mengendur saat kamu tertinggal). Bot juga bisa ditambahkan di room online.</p>
+      <label class="fld"><span>Materi</span><select id="ach">${CONTENT.subjects.map((s) => `<optgroup label="${s.icon} ${esc(s.name)}">${CONTENT.chapters.filter((x) => x.subject === s.id).map((x) => `<option value="${x.id}" ${x.id === c.id ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label></div></section>
+    <div class="game-grid">${gs.map((g) => `<div class="game-card${g.id === c.khas ? " feat" : ""}">${g.id === c.khas ? `<span class="ribbon">⭐ Game Khas</span>` : ""}<div class="gc-ic">${g.icon}</div><h3>${g.name}</h3><p>${g.desc}</p><div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${c.id}/bot">🤖 Lawan Bot</a></div></div>`).join("")}
+      <div class="game-card"><div class="gc-ic">⚔️</div><h3>Tanding Cepat 1 vs 1</h3><p>Tujuh soal acak dari semua bab melawan satu bot. Cocok untuk pemanasan singkat.</p><div class="gc-btns"><a class="btn ghost" href="#/bot">Mainkan</a></div></div>
+      <div class="game-card"><div class="gc-ic">🎖️</div><h3>LCC Kilat</h3><p>Versi singkat 9 soal melawan dua tim bot (Garuda & Cakra).</p><div class="gc-btns"><a class="btn ghost" href="#/lcc-cepat">Mainkan</a></div></div></div>`;
+    $("#ach").onchange = (e) => { store.set("ipseru-lastch", e.target.value); nav(`#/arena/${e.target.value}`); };
+  }
+
+  /* ---------------- Bot lawan ---------------- */
+  const BOT_NAMES = ["Bima", "Sekar", "Arjuna", "Laras", "Gatot", "Dewi", "Rangga", "Wulan", "Satria", "Kirana"];
+  let botPref = store.get("ipseru-bot") || { n: 2, lv: "adaptif" };
+  const botLvHTML = (lv) => `<select id="blv">${Object.entries(GK.BOT_LV).map(([k, v]) => `<option value="${k}" ${k === lv ? "selected" : ""}>${{ mudah: "🟢", sedang: "🟡", sulit: "🔴", adaptif: "🧭" }[k]} ${v.n}${k === "adaptif" ? " (menyesuaikan skormu)" : ` (±${Math.round(v.p * 100)}% benar)`}</option>`).join("")}</select>`;
+  const makeBots = (nb, lv, start) => [...Array(nb)].map((_, i) => ({ id: "bot" + i, name: "Bot " + BOT_NAMES[i % BOT_NAMES.length], c: start + i, bot: lv }));
+
   /* ---------------- Setup main 1 perangkat ---------------- */
-  function setup(gid, chId) {
+  function setup(gid, chId, vsBot) {
     const g = Games.get(gid), c = getCh(chId); if (!g || !c) return home();
     if (!avail(g, c)) return nav(`#/bab/${chId}`);
-    let n = Math.max(g.min, Math.min(g.max, 4));
+    const hasBot = !!g.bot;
+    let nb = hasBot && vsBot ? Math.max(Math.min(botPref.n, g.max - 1), g.min - 1, 1) : 0, lv = botPref.lv;
+    let n = vsBot && hasBot ? 1 : Math.max(g.min, Math.min(g.max, 4));
     const saved = store.get("ipseru-names") || [];
     const draw = () => {
       const names = [...Array(n)].map((_, i) => saved[i] || (i === 0 && Profile.d.name) || `Pemain ${i + 1}`);
@@ -265,16 +288,25 @@
       <div class="card setup"><h2>${g.icon} ${g.name} · 📱 Satu Perangkat</h2><p class="muted">${g.desc}</p>
       <label class="fld"><span>Materi</span><select id="chs">${CONTENT.chapters.filter((x) => avail(g, x)).map((x) => `<option value="${x.id}" ${x.id === chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</select></label>
       ${optsHTML(g, chId)}
-      <div class="fld"><span>Jumlah pemain (${g.min}–${g.max})</span><div class="stepper"><button class="btn sm" id="minus">−</button><b>${n}</b><button class="btn sm" id="plus">+</button></div></div>
+      <div class="fld"><span>Pemain manusia (total ${g.min}–${g.max} termasuk bot)</span><div class="stepper"><button class="btn sm" id="minus">−</button><b>${n}</b><button class="btn sm" id="plus">+</button></div></div>
       <div class="names">${names.map((nm, i) => `<label class="name-in">${U.av({ name: nm, c: i })}<input data-n="${i}" value="${esc(nm)}" maxlength="16"></label>`).join("")}</div>
-      <button class="btn big" id="start">🚀 Mulai Permainan</button></div>`;
+      ${hasBot ? `<div class="bot-cfg"><div class="fld"><span>🤖 Lawan bot (bisa offline)</span><div class="stepper"><button class="btn sm" id="bminus">−</button><b>${nb}</b><button class="btn sm" id="bplus">+</button></div></div>${nb ? `<label class="fld"><span>Tingkat kesulitan bot</span>${botLvHTML(lv)}</label><div class="names">${makeBots(nb, lv, n).map((b) => `<span class="chip">${U.av(b)}<b>${esc(b.name)}</b></span>`).join("")}</div>` : `<p class="muted small">Main sendirian? Tambahkan bot sebagai lawan. Kesulitan <b>Adaptif</b> menyesuaikan diri dengan skormu.</p>`}</div>` : ""}
+      ${n + nb < g.min ? `<p class="warn">Butuh minimal ${g.min} pemain${hasBot ? " (tambahkan bot)" : ""}.</p>` : ""}
+      <button class="btn big" id="start" ${n + nb < g.min ? "disabled" : ""}>🚀 Mulai Permainan</button></div>`;
       const keep = () => app.querySelectorAll("[data-n]").forEach((inp) => (saved[+inp.dataset.n] = inp.value.trim()));
-      $("#minus").onclick = () => { keep(); if (n > g.min) { n--; draw(); } };
-      $("#plus").onclick = () => { keep(); if (n < g.max) { n++; draw(); } };
-      $("#chs").onchange = (e) => { keep(); nav(`#/setup/${gid}/${e.target.value}`); };
+      const keepB = () => { const b = $("#blv"); if (b) lv = b.value; };
+      $("#minus").onclick = () => { keep(); keepB(); if (n > (nb ? 1 : g.min)) { n--; draw(); } };
+      $("#plus").onclick = () => { keep(); keepB(); if (n + nb < g.max) { n++; draw(); } else if (nb) { nb--; n++; draw(); } };
+      if (hasBot) {
+        $("#bminus").onclick = () => { keep(); keepB(); if (nb > 0) { nb--; if (n + nb < g.min) n = Math.min(g.max, g.min - nb); draw(); } };
+        $("#bplus").onclick = () => { keep(); keepB(); if (n + nb < g.max) nb++; else if (n > 1) { n--; nb++; } draw(); };
+        const b = $("#blv"); if (b) b.onchange = keepB;
+      }
+      $("#chs").onchange = (e) => { keep(); nav(`#/setup/${gid}/${e.target.value}${vsBot ? "/bot" : ""}`); };
       $("#start").onclick = () => {
         keep(); store.set("ipseru-names", saved);
-        const players = [...app.querySelectorAll("[data-n]")].map((inp, i) => ({ id: "p" + i, name: inp.value.trim() || `Pemain ${i + 1}`, c: i }));
+        keepB(); if (nb) { botPref = { n: nb, lv }; store.set("ipseru-bot", botPref); }
+        const players = [...app.querySelectorAll("[data-n]")].map((inp, i) => ({ id: "p" + i, name: inp.value.trim() || `Pemain ${i + 1}`, c: i })).concat(makeBots(nb, lv, n));
         Session.start("local", gid, $("#chs").value, players, readOpts(app));
       };
     };
@@ -289,6 +321,7 @@
       const st = g.init(players, chId, opts);
       st.gid = gid; st.uid = Math.random().toString(36).slice(2); st.v = 1;
       st.host = mode === "online" ? Net.pid : null; st.opts = opts;
+      st.bots = Object.fromEntries(players.filter((p) => p.bot).map((p) => [p.id, p.bot]));
       this.mode = mode; this.state = st;
       if (mode === "online") Net.send({ t: "state", state: st });
       if (location.hash !== "#/play") nav("#/play"); else play();
@@ -316,7 +349,19 @@
     }
   });
 
-  let autoT = null;
+  let autoT = null, botT = [];
+  /* Bot dijalankan oleh host/perangkat lokal: tiap render menjadwalkan aksi bot berikutnya. */
+  function botDrive(st, g, ctx, over) {
+    botT.forEach(clearTimeout); botT = [];
+    if (over || !ctx.isHost || !g.bot || !st.bots || !Object.keys(st.bots).length) return;
+    for (const pid of Object.keys(st.bots)) {
+      let r = null;
+      try { r = g.bot(st, pid, GK.botP(st, pid)); } catch (e) { console.error("bot", e); }
+      if (!r || !r.a) continue;
+      const v = st.v, wait = r.at ? r.at - Date.now() : r.d || 1500;
+      botT.push(setTimeout(() => { if (Session.state === st && st.v === v) Session.apply(r.a, pid); }, Math.max(250, wait)));
+    }
+  }
   GK.rerender = () => { if (location.hash === "#/play") play(); };
   function play() {
     const st = Session.state;
@@ -328,7 +373,7 @@
       $("#exit").onclick = async () => { if (await U.ask("Keluar dari permainan ini?", "Keluar")) Session.exit(); };
       root = $("#groot");
     }
-    const ctx = { mode: Session.mode, me: Session.mode === "online" ? Net.pid : null, isHost: Session.mode === "local" || Net.isHost, dispatch: (a) => Session.dispatch(a) };
+    const ctx = { mode: Session.mode, me: Session.mode === "online" ? Net.pid : null, isHost: Session.mode === "local" || Net.isHost, dispatch: (a) => Session.dispatch(a), bots: st.bots || {} };
     clearTimeout(autoT);
     ctx.auto = (ts, action) => { if (!ctx.isHost) return; clearTimeout(autoT); autoT = setTimeout(() => { if (Session.state === st) Session.dispatch(action); }, Math.max(0, ts - Date.now())); };
     const keepY = window.scrollY, samePhase = root.dataset.phase === st.phase, rk = st.phase + "|" + (st.r ?? st.round ?? "") + "|" + (st.i ?? "") + "|" + (st.turn ?? "") + "|" + (st.pi ?? "") + "|" + (st.bi ?? "");
@@ -349,6 +394,7 @@
     root.dataset.phase = st.phase;
     window.scrollTo(0, samePhase ? keepY : 0);
     const over = g.isOver(st), bar = $(".endbar");
+    botDrive(st, g, ctx, over);
     bar.hidden = !over;
     if (over) {
       if (!Session.awarded.has(st.uid)) {
@@ -667,13 +713,14 @@
     if (Session.state && Session.mode === "online") return nav("#/play");
     const lch = getCh(lobbyPref.chId) || CONTENT.chapters[0];
     if (!Games.get(lobbyPref.gid) || !avail(Games.get(lobbyPref.gid), lch)) { lobbyPref.gid = (gamesFor(lch).find((x) => x.id === lch.khas) || gamesFor(lch)[0]).id; lobbyPref.opts = {}; }
-    const g = Games.get(lobbyPref.gid), n = Net.players.length;
+    const g = Games.get(lobbyPref.gid), nh = Net.players.length, lnb = g.bot ? Math.min(lobbyPref.nb || 0, Math.max(0, g.max - nh)) : 0, n = nh + lnb;
     const url = location.href.split("#")[0], jl = url.split("?")[0] + (qs.get("peer") ? "?peer=" + qs.get("peer") : "") + "#/join/" + Net.code;
     app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div>
     <div class="card lobby"><div class="room-code"><small>Kode Room</small><b>${Net.code}</b><span class="muted">Bagikan tautan ini ke teman (bisa dari HP mana pun):</span><div class="share"><input readonly value="${esc(jl)}" id="jl"><button class="btn sm" id="shr">${navigator.share ? "📤 Bagikan" : "📋 Salin"}</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Ayo main IPSeru! Masuk room " + Net.code + ": " + jl)}">WhatsApp</a></div></div><div id="net-st" class="muted"></div><p class="muted small">🎧 Ketuk <b>Gabung suara</b> di pojok kanan bawah untuk voice call, 💬 untuk obrolan, dan emoji untuk reaksi.</p>
-      <h3>👥 Pemain (${n})</h3><div class="lobby-pl">${Net.players.map((p, i) => `<span class="chip ${p.online ? "" : "off"}">${U.av({ name: p.name, c: i })}<b>${esc(p.name)}</b>${p.id === Net.pid ? " (kamu)" : ""}${i === 0 ? " 👑" : ""}${Net.isHost && p.id !== Net.pid ? `<button class="x" data-kick="${p.id}" title="Keluarkan">✕</button>` : ""}</span>`).join("")}</div>
+      <h3>👥 Pemain (${nh}${lnb ? ` + ${lnb} bot` : ""})</h3><div class="lobby-pl">${Net.players.map((p, i) => `<span class="chip ${p.online ? "" : "off"}">${U.av({ name: p.name, c: i })}<b>${esc(p.name)}</b>${p.id === Net.pid ? " (kamu)" : ""}${i === 0 ? " 👑" : ""}${Net.isHost && p.id !== Net.pid ? `<button class="x" data-kick="${p.id}" title="Keluarkan">✕</button>` : ""}</span>`).join("")}</div>
       ${Net.isHost ? `<div class="host-cfg"><label class="fld"><span>Materi</span><select id="lc">${CONTENT.subjects.map((s) => `<optgroup label="${s.icon} ${esc(s.name)}">${CONTENT.chapters.filter((x) => x.subject === s.id).map((x) => `<option value="${x.id}" ${x.id === lobbyPref.chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <label class="fld"><span>Game</span><select id="lg">${gamesFor(lch).map((x) => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${x.id === lch.khas ? "⭐ " : ""}${x.icon} ${x.name} (${x.min}–${x.max})</option>`).join("")}</select></label><div id="lo">${optsHTML(g, lobbyPref.chId, lobbyPref.opts)}</div>
+        ${g.bot ? `<div class="bot-cfg"><div class="fld"><span>🤖 Tambah bot</span><div class="stepper"><button class="btn sm" id="lbm">−</button><b>${lnb}</b><button class="btn sm" id="lbp">+</button></div></div>${lnb ? `<label class="fld"><span>Kesulitan bot</span>${botLvHTML(lobbyPref.lv || "adaptif")}</label>` : ""}</div>` : ""}
         ${n < g.min ? `<p class="warn">Butuh minimal ${g.min} pemain (sekarang ${n}).</p>` : n > g.max ? `<p class="warn">Maksimal ${g.max} pemain.</p>` : ""}
         <button class="btn big" id="ls" ${n < g.min || n > g.max ? "disabled" : ""}>🚀 Mulai untuk semua</button></div>` : `<div class="wait big"><span class="dots"><i></i><i></i><i></i></span> Menunggu host memilih game dan memulai…</div>`}
       <button class="btn ghost sm" id="lv">Keluar room</button></div>`;
@@ -681,13 +728,15 @@
     $("#shr").onclick = async () => { const t = $("#jl").value; if (navigator.share) { try { await navigator.share({ title: "IPSeru!", text: `Ayo main IPSeru! Kode room ${Net.code}`, url: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast("📋 Tautan disalin"); } catch { $("#jl").select(); document.execCommand("copy"); toast("📋 Tautan disalin"); } } };
     app.querySelectorAll("[data-kick]").forEach((b) => (b.onclick = () => Net.send({ t: "kick", pid: b.dataset.kick })));
     if (Net.isHost) {
-      const keep = () => (lobbyPref = { gid: $("#lg").value, chId: $("#lc").value, opts: readOpts(app) });
+      const keep = () => (lobbyPref = { gid: $("#lg").value, chId: $("#lc").value, opts: readOpts(app), nb: lnb, lv: $("#blv") ? $("#blv").value : lobbyPref.lv || "adaptif" });
+      if ($("#lbm")) { $("#lbm").onclick = () => { keep(); lobbyPref.nb = Math.max(0, lnb - 1); lobby(); }; $("#lbp").onclick = () => { keep(); lobbyPref.nb = Math.min(g.max - nh, lnb + 1); lobby(); }; }
+      if ($("#blv")) $("#blv").onchange = keep;
       $("#lg").onchange = () => { keep(); lobbyPref.opts = {}; lobby(); };
       $("#lc").onchange = () => { keep(); const c = getCh(lobbyPref.chId), k = c && Games.get(c.khas); if (k && avail(k, c)) lobbyPref.gid = k.id; lobbyPref.opts = {}; lobby(); };
       app.querySelectorAll("[data-opt]").forEach((el) => (el.onchange = keep));
       $("#ls").onclick = () => {
         keep();
-        const players = Net.players.map((p, i) => ({ id: p.id, name: p.name, c: i }));
+        const players = Net.players.map((p, i) => ({ id: p.id, name: p.name, c: i })).concat(makeBots(lnb, lobbyPref.lv || "adaptif", nh));
         Session.start("online", lobbyPref.gid, lobbyPref.chId, players, lobbyPref.opts);
       };
     }
@@ -709,13 +758,17 @@
   route(/^\/bab\/(\w+)$/, (id) => chapter(id));
   route(/^\/kuis\/(\w+)$/, quiz);
   route(/^\/sortir\/(\w+)$/, sortir);
-  route(/^\/setup\/(\w+)\/(\w+)$/, setup);
+  route(/^\/setup\/(\w+)\/(\w+)$/, (g, c) => setup(g, c));
+  route(/^\/setup\/(\w+)\/(\w+)\/bot$/, (g, c) => setup(g, c, true));
+  route(/^\/arena$/, () => arena());
+  route(/^\/arena\/(\w+)$/, (c) => arena(c));
   route(/^\/online\/(\w+)\/(\w+)$/, (g, c) => lobby(g, c));
   route(/^\/online$/, () => lobby());
   route(/^\/join\/(\w+)$/, (c) => { pendingJoin = c.toUpperCase(); if (Net.code === pendingJoin) pendingJoin = null; nav("#/online"); });
   route(/^\/play$/, play);
   route(/^\/bot$/, () => SoloGames.start("bot"));
-  route(/^\/lcc$/, () => SoloGames.start("lcc"));
+  route(/^\/lcc$/, () => nav(`#/setup/lcc/${lastCh()}/bot`));
+  route(/^\/lcc-cepat$/, () => SoloGames.start("lcc"));
   route(/^\/profil$/, profile);
   route(/^\/$/, home);
 

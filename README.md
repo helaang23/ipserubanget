@@ -2,9 +2,9 @@
 
 **▶️ Main sekarang: https://helaang23.github.io/ipserubanget/**
 
-IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, dan Ideologi; tersedia **tanding bot adaptif** serta **Lomba Cerdas Cermat offline**. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
+IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, dan Ideologi; tersedia **mode melawan bot** (Mudah, Sedang, Sulit, Adaptif) di 8 game dan **🏆 LCC (Lomba Cerdas Cermat)** dengan bel, semuanya bisa offline. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
 
-## Isi: 85 bab, 6 kategori
+## Isi: 90 bab, 6 kategori
 
 | Mapel | Jumlah | Bab (ikon = game khas) |
 |---|---|---|
@@ -13,9 +13,9 @@ IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materiny
 | 💰 Ekonomi | 15 | Konsep Dasar Ilmu Ekonomi ⚡ · Sistem Ekonomi ⚖️ · Pelaku Ekonomi & Circular Flow 🗣️ · Permintaan, Penawaran & Pasar 🧮 · Lembaga Keuangan & Pasar Modal 🏙️ · Bank Sentral, Uang & Inflasi 🧮 · APBN, APBD & Pajak 🃏 · Pendapatan Nasional 🧮 · Pertumbuhan & Pembangunan Ekonomi 🃏 · Kemiskinan 🃏 · Ketenagakerjaan 🎯 · Ekonomi Digital ⚖️ · Perdagangan Internasional 🏙️ · Akuntansi Dasar 🧮 · Koperasi, Badan Usaha & Manajemen 🏙️ |
 | 🏛️ PPKn | 12 | Pancasila: Perumusan & Pengamalan 🕰️ · UUD 1945, Amandemen & Hierarki Hukum ⛏️ · Bentuk Negara & Sistem Pemerintahan Dunia 🔎 · Lembaga Negara & Sistem Pemerintahan 🏛️ · Pemilu & Demokrasi 🗳️ · Hak & Kewajiban Warga Negara ⚖️ · Hak Asasi Manusia ⚖️ · Sistem Hukum & Peradilan ⚖️ · Otonomi Daerah 🃏 · Wawasan Nusantara & Bela Negara 🗣️ · Integrasi Nasional & Ancaman 🛡️ · Hubungan & Organisasi Internasional 🗺️ |
 | 📜 Sejarah | 20 | Konsep Dasar Ilmu Sejarah ⚡ · Zaman Praaksara ⛏️ · Kerajaan Hindu-Buddha & Islam 🗣️ · Dakwah Nabi Muhammad SAW: Makkah & Madinah 🕰️ · Khulafaur Rasyidin 🗺️ · Dinasti Umayyah (Damaskus) 🗺️ · Islam di Andalusia (Spanyol) 🗣️ · Dinasti Abbasiyah: Zaman Keemasan ⛏️ · Tiga Kerajaan Besar: Usmani, Safawi, Mughal ⚖️ · Kemunduran & Pembaruan Islam 🧠 · Masuknya Islam ke Nusantara & Wali Songo 🗣️ · Kerajaan-Kerajaan Islam di Nusantara 🗺️ · Kolonialisme & Perlawanan 🛡️ · Pergerakan Nasional 🕰️ · Perkembangan Islam di Indonesia Modern 🕰️ · Pendudukan Jepang di Indonesia 🕰️ · Revolusi Dunia & Perang Dunia 🕰️ · Proklamasi & Revolusi Kemerdekaan 🔐 · Orde Lama, Orde Baru & Reformasi 🕰️ · Indonesia dalam Perdamaian Dunia 🕰️ |
-| 💡 Ideologi | 10 | Pengertian dan Peta Ideologi · Liberalisme dan Konservatisme · Kapitalisme dan Neoliberalisme · Sosialisme, Komunisme, dan Sosial Demokrasi · Nasionalisme dan Fasisme · Anarkisme dan Libertarianisme · Feminisme dan Ekologi Politik · Demokrasi Kristen dan Islamisme · Republikanisme, Monarkisme, dan Populisme · Pancasila sebagai Ideologi Indonesia |
+| 💡 Ideologi | 15 | Pengertian, Fungsi & Peta Ideologi ⚡ · Liberalisme 🔎 · Konservatisme 🕰️ · Kapitalisme & Neoliberalisme 🏙️ · Sosialisme & Sosial Demokrasi 🔎 · Marxisme & Komunisme 🕰️ · Nasionalisme 🔎 · Fasisme, Nazisme & Totalitarianisme ⚡ · Anarkisme & Libertarianisme 🕵️ · Feminisme & Kesetaraan Gender 🕰️ · Ekologisme & Politik Hijau 🧠 · Agama dalam Ideologi Politik ⚡ · Republikanisme, Monarkisme & Populisme 🏆 · Perang Dingin: Pertarungan Ideologi Dunia 🗺️ · Pancasila sebagai Ideologi Terbuka 🏆 |
 
-Bab sejarah Islam mencakup dakwah Nabi, Khulafaur Rasyidin, Umayyah, Andalusia, Abbasiyah, Usmani–Safawi–Mughal, pembaruan Islam, Wali Songo, kerajaan Islam Nusantara, hingga Islam di Indonesia modern. Bab PPKn mencakup **Bentuk Negara & Sistem Pemerintahan Dunia** (monarki absolut/konstitusional, presidensial, parlementer, semi-presidensial, kolegial Swiss, teokrasi, satu partai, beserta contoh negaranya).
+Bab sejarah Islam mencakup dakwah Nabi, Khulafaur Rasyidin, Umayyah, Andalusia, Abbasiyah, Usmani–Safawi–Mughal, pembaruan Islam, Wali Songo, kerajaan Islam Nusantara, hingga Islam di Indonesia modern. Bab Ideologi membahas latar belakang, konsep, ragam aliran, dan tokoh setiap ideologi (liberalisme, konservatisme, kapitalisme/neoliberalisme, sosialisme, komunisme, nasionalisme, fasisme/totalitarianisme, anarkisme/libertarianisme, feminisme, ekologisme, ideologi berbasis agama, republikanisme/monarkisme/populisme), Perang Dingin, dan Pancasila sebagai ideologi terbuka. Bab PPKn mencakup **Bentuk Negara & Sistem Pemerintahan Dunia** (monarki absolut/konstitusional, presidensial, parlementer, semi-presidensial, kolegial Swiss, teokrasi, satu partai, beserta contoh negaranya).
 
 Setiap bab berisi kartu materi, glosarium istilah, kuis bertingkat dengan pembahasan, pasangan konsep, kartu sortir, dan kartu peristiwa. **Semua soal dalam game diambil dari bab yang sedang dimainkan** (bank kuis bab + soal yang dibangkitkan dari glosarium bab itu), sehingga tidak ada soal yang nyasar ke bab lain.
 
@@ -38,11 +38,13 @@ Setiap bab berisi kartu materi, glosarium istilah, kuis bertingkat dengan pembah
 | 🛡️ Front Persatuan · 🔐 Misi Escape Room · 🏛️ Rebutan Wewenang · 🗳️ Pemilu Mini | Game khas PPKn & Sejarah. |
 | 🧠 Duel Otak | Semua memainkan mini game Asah Otak yang sama dengan soal identik. |
 
-## Mode solo melawan bot & LCC
+## 🤖 Mode melawan bot & 🏆 LCC
 
-- Dari beranda, gunakan panel **Mode Offline · Bisa Main Sendiri**; tombol **🤖 Lawan Bot** dan **🏆 LCC** juga tersedia di navigasi atas.
-- **🤖 Tanding Bot**: tujuh soal dari seluruh bab, dengan pilihan Santai, Seimbang, Tantangan, atau Adaptif. Pada mode Adaptif, peluang bot menjawab benar meningkat atau menurun mengikuti jawaban pemain.
-- **🏆 Lomba Cerdas Cermat (LCC)**: sembilan soal melawan dua tim bot dalam babak wajib, lemparan, dan rebutan. Kesulitan bot dapat diatur; mode ini berjalan offline.
+- **Arena Bot** (`#/arena`, tombol **🤖 Lawan Bot**): pilih bab, pilih game, atur jumlah bot dan tingkat kesulitan. Bot tersedia di ⛰️ Tambang Ilmu, 🏙️ Saudagar Nusantara, 🗺️ Rebut Wilayah, ⚡ Kuis Kilat Live, 🔎 Siapa Aku?, 🎲 Jelajah Papan, 🧠 Duel Otak, dan 🏆 LCC.
+- **Tingkat kesulitan**: 🟢 Mudah (±40% benar), 🟡 Sedang (±65%), 🔴 Sulit (±85%, juga lebih cepat), 🧭 **Adaptif**: bot menguat saat tertinggal dari pemain manusia terbaik dan mengendur saat memimpin, sehingga pertandingan selalu ketat.
+- Bot bisa dicampur dengan pemain manusia di **satu perangkat** maupun di **room online** (host menambahkan bot di lobi). Bot dijalankan perangkat host, jadi mode sendirian berjalan **sepenuhnya offline**.
+- **🏆 LCC: Lomba Cerdas Cermat** (`#/lcc`): Babak I Wajib (tiap regu mendapat soal sendiri, benar +100; salah → soal dilempar, regu lain menekan bel: +50/−25), Babak II Rebutan dengan bel 🔔 (+100/−50, regu lain boleh merebut ulang). Cakupan soal: satu bab atau seluruh bab dalam satu mapel. Di satu perangkat, tiap regu mendapat tombol bel sendiri.
+- Tetap tersedia versi singkat: **⚔️ Tanding Cepat 1 vs 1** (`#/bot`) dan **🎖️ LCC Kilat** (`#/lcc-cepat`).
 
 ## 🧠 Asah Otak: 15 mini game
 
@@ -85,6 +87,8 @@ public/                  situs (disajikan GitHub Pages, juga aset APK)
   js/games-khas.js       Dilema, Front, Misi, Rebutan Wewenang, Pemilu Mini
   js/games-otak.js       15 mini game Asah Otak + Duel Otak
   js/games-seru.js       Tambang Ilmu, Saudagar Nusantara, Rebut Wilayah, Kuis Kilat Live, Siapa Aku?
+  js/games-bot.js        kecerdasan bot tiap game + LCC (Lomba Cerdas Cermat)
+  js/games-solo.js       Tanding Cepat 1 vs 1 dan LCC Kilat
   js/app.js              navigasi, profil/XP, mode solo, sesi lokal & online (P2P/server), voice call, obrolan
   js/vendor/peerjs.min.js  PeerJS 1.5.5 (MIT)
 android/                 aplikasi Android (WebView)

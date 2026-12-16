@@ -14,7 +14,7 @@
     subj(id) { return CONTENT.subjects.find((s) => s.id === id); },
     norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); },
     COLORS: ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#84cc16", "#06b6d4", "#e11d48"],
-    av(p, big) { return `<span class="av${big ? " big" : ""}" style="background:${U.COLORS[(p.c || 0) % 12]}">${U.esc((p.name || "?").trim()[0] || "?").toUpperCase()}</span>`; },
+    av(p, big) { return `<span class="av${big ? " big" : ""}" style="background:${U.COLORS[(p.c || 0) % 12]}">${p.bot || /^🤖/.test(p.name || "") ? "🤖" : U.esc([...(p.name || "?").trim()][0] || "?").toUpperCase()}</span>`; },
     pname(st, id) { const p = st.players.find((x) => x.id === id); return p ? p.name : "?"; },
     player(st, id) { return st.players.find((x) => x.id === id); },
     ask(msg, okLabel) {
@@ -70,7 +70,23 @@
   }
   U.pyramidHTML = pyramidHTML;
   const isHostAct = (st, from) => !from || !st.host || from === st.host;
-  const can = (ctx, pid) => ctx.mode === "local" || ctx.me === pid;
+  const can = (ctx, pid) => !(ctx.bots && ctx.bots[pid]) && (ctx.mode === "local" || ctx.me === pid);
+  /* ---------- Bot: tingkat kesulitan & jawaban ---------- */
+  const BOT_LV = { mudah: { n: "Mudah", p: 0.4, s: 1.5 }, sedang: { n: "Sedang", p: 0.65, s: 1 }, sulit: { n: "Sulit", p: 0.85, s: 0.7 }, adaptif: { n: "Adaptif", p: 0.62, s: 1 } };
+  const botRand = (key) => { let h = 2166136261; for (const ch of String(key)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 2246822507); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  /* Peluang benar bot. Adaptif: bot melambat saat memimpin dan menguat saat tertinggal dari manusia terbaik. */
+  function botP(st, pid) {
+    const lv = (st.bots || {})[pid] || "sedang";
+    if (lv !== "adaptif") return BOT_LV[lv] ? BOT_LV[lv].p : 0.65;
+    const sc = (id) => (st.totals && Object.keys(st.totals).length ? st.totals[id] || 0 : st.pos ? st.pos[id] || 0 : 0);
+    const hum = st.players.filter((p) => !st.bots[p.id]);
+    if (!hum.length) return 0.62;
+    const h = Math.max(...hum.map((p) => sc(p.id))), b = sc(pid), gap = (h - b) / Math.max(Math.abs(h), Math.abs(b), 10);
+    return Math.max(0.3, Math.min(0.92, 0.62 + gap * 0.3));
+  }
+  /* Jawaban bot untuk soal pilihan ganda q (benar dengan peluang p; key = pengacak tetap) */
+  function botAns(q, p, key) { const n = q.o.length, r = botRand(key + "|a"); if (r < p) return q.a; const w = [...Array(n).keys()].filter((i) => i !== q.a); return w[Math.floor(botRand(key + "|w") * w.length)]; }
+  const botSpeed = (st, pid) => (BOT_LV[(st.bots || {})[pid]] || BOT_LV.sedang).s;
   /* ---------- Quest aksi (perahu kertas, sebut kata, pantun, dst.) ---------- */
   function chTerms(ch) {
     const s = new Set();
@@ -585,5 +601,5 @@
     }
   });
 
-  window.GK = { qPool, drawQ, questionHTML, pyramidHTML, TIER_PTS, tierOf, LV, isHostAct, can, waitMsg, drawChallenge, chTerms, TYPE_LBL };
+  window.GK = { BOT_LV, botRand, botP, botAns, botSpeed, qPool, drawQ, questionHTML, pyramidHTML, TIER_PTS, tierOf, LV, isHostAct, can, waitMsg, drawChallenge, chTerms, TYPE_LBL };
 })();
