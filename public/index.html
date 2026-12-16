@@ -10,8 +10,7 @@
   <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 90 bab IPS, PPKn, Sejarah, dan Ideologi. Mencakup liberalisme, konservatisme, kapitalisme, sosialisme, komunisme, nasionalisme, fasisme, anarkisme, libertarianisme, feminisme, ekologi politik, demokrasi Kristen, Islamisme, populisme, republikanisme, monarkisme, dan Pancasila. Setiap bab punya materi, glosarium, kuis, game, dan mini game Asah Otak. Main sendiri offline, melawan bot adaptif, LCC, bersama di satu perangkat, atau online.">
   <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi lewat game. 90 bab, termasuk materi ideologi dan tokohnya, bot adaptif, Lomba Cerdas Cermat, mini game, serta mode offline dan online.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔺</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,7 +21,9 @@
     <div id="hdr-prof"></div>
   </header>
   <main id="app"></main>
-  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.</footer>
+  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.<span class="apk-dl"> · <a href="https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk" rel="noopener">📱 Unduh APK Android (offline)</a></span></footer>
+  <script>if (location.protocol === "file:") document.querySelectorAll(".apk-dl").forEach(function (e) { e.remove(); });</script>
+  <script src="js/polyfill.js"></script>
   <script src="js/content.js"></script>
   <script src="js/content-pkn.js"></script>
   <script src="js/content-sejarah.js"></script>
@@ -36,6 +37,7 @@
   <script src="js/content-islam.js"></script>
   <script src="js/content-seru.js"></script>
   <script src="js/content-glos.js"></script>
+  <script src="js/avatar.js"></script>
   <script src="js/games.js"></script>
   <script src="js/games-party.js"></script>
   <script src="js/games-khas.js"></script>

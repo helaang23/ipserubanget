@@ -19,6 +19,7 @@ const rooms = new Map();
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 
+const cleanAv = (a) => (a && typeof a === "object" && !Array.isArray(a) ? Object.fromEntries(Object.entries(a).filter(([k, v]) => /^[a-z]{1,3}$/.test(k) && Number.isInteger(v) && v >= 0 && v < 100).slice(0, 24)) : undefined);
 const newCode = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c; do { c = Array.from({ length: 5 }, () => A[crypto.randomInt(A.length)]).join(""); } while (rooms.has(c)); return c; };
 const newId = () => crypto.randomBytes(6).toString("hex");
 const cleanName = (n) => String(n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) || "Pemain";
@@ -27,7 +28,7 @@ function push(res, msg) { try { res.write(`data: ${JSON.stringify(msg)}\n\n`); }
 function sendTo(room, pid, msg) { for (const res of room.clients.get(pid) || []) push(res, msg); }
 function broadcast(room, msg, except) { for (const [pid, set] of room.clients) if (pid !== except) for (const res of set) push(res, msg); }
 function lobby(room) {
-  broadcast(room, { t: "lobby", host: room.host, players: room.players.map((p) => ({ id: p.id, name: p.name, online: room.clients.has(p.id), voice: !!(room.voice && room.voice[p.id]) })) });
+  broadcast(room, { t: "lobby", host: room.host, players: room.players.map((p) => ({ id: p.id, name: p.name, av: p.av, online: room.clients.has(p.id), voice: !!(room.voice && room.voice[p.id]) })) });
 }
 function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
 function body(req) {
@@ -72,7 +73,7 @@ async function api(req, res, url) {
   try { b = await body(req); } catch { return json(res, 400, { error: "Data tidak valid" }); }
 
   if (route === "create") {
-    const code = newCode(), p = { id: newId(), token: newId(), name: cleanName(b.name) };
+    const code = newCode(), p = { id: newId(), token: newId(), name: cleanName(b.name), av: cleanAv(b.av) };
     rooms.set(code, { code, host: p.id, players: [p], clients: new Map(), state: null, touched: Date.now() });
     return json(res, 200, { code, pid: p.id, token: p.token, host: true });
   }
@@ -82,7 +83,7 @@ async function api(req, res, url) {
     if (room.players.length >= MAX_PLAYERS) return json(res, 409, { error: "Room sudah penuh" });
     let name = cleanName(b.name);
     while (room.players.some((x) => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + Math.floor(Math.random() * 90 + 10);
-    const p = { id: newId(), token: newId(), name };
+    const p = { id: newId(), token: newId(), name, av: cleanAv(b.av) };
     room.players.push(p); room.touched = Date.now();
     lobby(room);
     return json(res, 200, { code: room.code, pid: p.id, token: p.token, host: false });

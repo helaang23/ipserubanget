@@ -14,7 +14,7 @@
     subj(id) { return CONTENT.subjects.find((s) => s.id === id); },
     norm(s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); },
     COLORS: ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#6366f1", "#84cc16", "#06b6d4", "#e11d48"],
-    av(p, big) { return `<span class="av${big ? " big" : ""}" style="background:${U.COLORS[(p.c || 0) % 12]}">${p.bot || /^🤖/.test(p.name || "") ? "🤖" : U.esc([...(p.name || "?").trim()][0] || "?").toUpperCase()}</span>`; },
+    av(p, big) { if (p.av && !p.bot && window.AV) return `<span class="av avs${big ? " big" : ""}" style="background:${AV.bgCol(p.av)}" title="${U.esc(p.name || "")}">${AV.svg(p.av, "head")}</span>`; return `<span class="av${big ? " big" : ""}" style="background:${U.COLORS[(p.c || 0) % 12]}">${p.bot || /^🤖/.test(p.name || "") ? "🤖" : U.esc([...(p.name || "?").trim()][0] || "?").toUpperCase()}</span>`; },
     pname(st, id) { const p = st.players.find((x) => x.id === id); return p ? p.name : "?"; },
     player(st, id) { return st.players.find((x) => x.id === id); },
     ask(msg, okLabel) {
@@ -62,7 +62,7 @@
     while (i < rows.length) {
       const slice = rows.slice(i, i + t + 1);
       html += `<div class="pyr-tier tier${Math.min(t, 5)}"><div class="pyr-lbl">Tingkat ${t + 1}${opts.tierPts ? ` · +${TIER_PTS[Math.min(t, 5)]} poin` : ""}</div><div class="pyr-row">${slice
-        .map((r) => `<div class="pyr-slot">${U.av(r.p)}<div class="pyr-name">${U.esc(r.p.name)}</div>${r.sub ? `<div class="pyr-sub">${r.sub}</div>` : ""}<div class="pyr-pts">${r.pts}</div></div>`)
+        .map((r) => `<div class="pyr-slot">${t === 0 && r.p.av && !r.p.bot && window.AV ? `<span class="pyr-champ" style="background:${AV.bgCol(r.p.av)}">${AV.svg(r.p.av, "full")}</span>` : U.av(r.p)}<div class="pyr-name">${U.esc(r.p.name)}</div>${r.sub ? `<div class="pyr-sub">${r.sub}</div>` : ""}<div class="pyr-pts">${r.pts}</div></div>`)
         .join("")}</div></div>`;
       i += t + 1; t++;
     }

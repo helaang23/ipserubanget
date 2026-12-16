@@ -667,3 +667,44 @@ body:has(#social) main { padding-bottom: 130px; }
 .lcc-bell.big { font-size: 1.6rem; padding: 26px 48px; border-radius: 999px; }
 .lcc-bell.bot { background: #e5e7eb; color: #555; box-shadow: none; cursor: default; }
 @media (max-width: 640px) { .solo-hub-grid { grid-template-columns: 1fr; } .arena-head { flex-direction: column; } }
+
+/* ---------- Kostumisasi karakter ---------- */
+.av.avs { overflow: hidden; padding: 0; }
+.av.avs svg { width: 100%; height: 100%; display: block; }
+.hp .av { width: 26px; height: 26px; }
+.av-btn { border: 0; background: none; padding: 0; cursor: pointer; border-radius: 50%; position: relative; }
+.av-btn::after { content: "🎲"; position: absolute; right: -4px; bottom: -4px; font-size: .6rem; background: #fff; border-radius: 50%; line-height: 1; padding: 1px; box-shadow: 0 1px 2px #0003; }
+.kar-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; padding: 8px 14px 8px 8px; border-radius: 16px; background: #fff; border: 2px solid var(--line); text-decoration: none; color: var(--ink); box-shadow: var(--sh); }
+.kar-cta span { display: flex; flex-direction: column; } .kar-cta small { color: var(--mut); font-size: .75rem; }
+.prof-av { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; }
+.prof-full { display: block; width: 130px; height: 188px; border-radius: 18px; overflow: hidden; border: 3px solid #fff; box-shadow: var(--sh); }
+.prof-full svg { width: 100%; height: 100%; display: block; }
+.kar { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: 20px; align-items: start; }
+.kar-prev { position: sticky; top: 70px; text-align: center; }
+.kar-stage { border-radius: 22px; overflow: hidden; aspect-ratio: 200 / 290; border: 3px solid #fff; box-shadow: var(--sh); }
+.kar-stage svg { width: 100%; height: 100%; display: block; animation: kar-in .35s ease; }
+@keyframes kar-in { from { transform: scale(.97); } to { transform: none; } }
+.kar-nm { display: block; margin: 10px 0 6px; font-family: var(--fd); font-size: 1.2rem; }
+.kar-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.kar-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.kar-tabs button { border: 2px solid var(--line); background: #fff; border-radius: 99px; padding: 7px 13px; font: 700 .85rem var(--fb); cursor: pointer; color: var(--ink); }
+.kar-tabs button.on { background: var(--pri); border-color: var(--pri); color: #fff; }
+.kar-ed h4 { margin: 14px 0 8px; } .kar-ed h4 span { color: var(--pri); }
+.kar-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.kar-opts.sw { grid-template-columns: repeat(auto-fill, 40px); }
+.kar-op { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font: 600 .68rem var(--fb); color: var(--ink); }
+.kar-op span { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; }
+.kar-op.full span { aspect-ratio: 200 / 290; }
+.kar-op svg { width: 100%; height: 100%; display: block; }
+.kar-op small { line-height: 1.15; text-align: center; min-height: 2.3em; display: flex; align-items: center; }
+.kar-op.on, .kar-sw.on { border-color: var(--pri); box-shadow: 0 0 0 3px #c4b5fd; }
+.kar-sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px #0003; cursor: pointer; }
+@media (max-width: 680px) {
+  .kar { grid-template-columns: 1fr; }
+  .kar-prev { position: static; display: grid; grid-template-columns: 120px 1fr; gap: 12px; text-align: left; align-items: center; }
+  .kar-prev .kar-stage { grid-row: span 3; }
+  .kar-acts { justify-content: flex-start; }
+  .kar-opts { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); }
+}
+.pyr-champ { display: block; width: 64px; height: 93px; margin: 0 auto 4px; border-radius: 14px; overflow: hidden; border: 3px solid #fde68a; box-shadow: 0 0 0 2px #f59e0b, 0 4px 12px #f59e0b55; }
+.pyr-champ svg { width: 100%; height: 100%; display: block; }

@@ -1,0 +1,6 @@
+build/
+.gradle/
+app/build/
+build-assets/
+local.properties
+*.jks

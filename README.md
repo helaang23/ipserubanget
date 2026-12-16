@@ -46,6 +46,12 @@ Setiap bab berisi kartu materi, glosarium istilah, kuis bertingkat dengan pembah
 - **🏆 LCC: Lomba Cerdas Cermat** (`#/lcc`): Babak I Wajib (tiap regu mendapat soal sendiri, benar +100; salah → soal dilempar, regu lain menekan bel: +50/−25), Babak II Rebutan dengan bel 🔔 (+100/−50, regu lain boleh merebut ulang). Cakupan soal: satu bab atau seluruh bab dalam satu mapel. Di satu perangkat, tiap regu mendapat tombol bel sendiri.
 - Tetap tersedia versi singkat: **⚔️ Tanding Cepat 1 vs 1** (`#/bot`) dan **🎖️ LCC Kilat** (`#/lcc-cepat`).
 
+## 🧑‍🎨 Kostumisasi karakter
+
+- Halaman **`#/karakter`** (Profil → ✏️ Ubah karakter, atau kartu "Buat karaktermu!" di beranda): avatar SVG badan penuh dengan pratinjau langsung.
+- Pilihan: 10 warna kulit (termasuk 2 fantasi), 16 gaya rambut × 12 warna, 8 mata, 5 alis, 8 mulut, 7 detail wajah (pipi merona, bintik, kumis, jenggot…), 14 atasan (kaos, kemeja, seragam SMA, batik, hoodie, jaket, jas, baju koko, kebaya, Pramuka…) × 14 warna, 8 bawahan (celana, jins, rok, sarung, training…) × 12 warna, 6 sepatu, 13 penutup kepala (topi, peci, hijab, caping, blangkon, toga, mahkota…), 6 kacamata, 10 aksesoris, dan 12 latar. Ada tombol 🎲 Acak.
+- Karakter tersimpan di perangkat dan tampil di semua game, papan skor, dan piramida (juara tampil badan penuh). Saat main online, karakter dikirim ke pemain lain. Di mode satu perangkat, avatar pemain lain bisa diacak dengan mengetuknya.
+
 ## 🧠 Asah Otak: 15 mini game
 
 📚 Istilah: Pencocokan Kilat, Menara Istilah, Rangkai Huruf, Lengkapi Definisi, Detektif Istilah, Benar–Salah Kilat · 🧩 Logika: Analogi Konsep, Mana yang Beda?, Deret Angka, Urutkan Kronologi · 🧠 Ingatan: Ingat Urutan, Ingat Posisi · 🔎 Ketelitian: Cek Arsip, Cari Istilah, Fokus Warna.
@@ -66,8 +72,10 @@ Cara kerjanya: perangkat **host** menjalankan logika permainan, sedangkan pemain
 ## 📱 Aplikasi Android & offline
 
 - Website bisa **dipasang sebagai aplikasi (PWA)** dari menu browser; materi, kuis, mini game, dan mode satu perangkat tetap jalan tanpa internet setelah pernah dibuka.
-- APK Android (WebView berisi aset yang sama) dibangun otomatis oleh workflow: unduh `IPSeru.apk` dari [rilis terbaru](https://github.com/helaang23/ipserubanget/releases/tag/latest). Main online dan voice call di APK membutuhkan internet dan izin mikrofon.
-- Membangun APK lokal: JDK 17, Android SDK (platform 35), Gradle 8.9+ → `gradle -p android assembleDebug`.
+- APK Android (WebView berisi aset yang sama) dibangun otomatis oleh workflow: unduh [`IPSeru.apk`](https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk) dari [rilis terbaru](https://github.com/helaang23/ipserubanget/releases/tag/latest). Semua materi dan game berjalan **tanpa internet**; main online dan voice call membutuhkan internet dan izin mikrofon.
+- **Kompatibilitas (v3)**: Android 5.0 (API 21) sampai Android 15, satu APK universal untuk semua arsitektur. JavaScript ditranspilasi ke target Chrome 55 (`android/prepare-assets.sh`) dan dilengkapi polyfill, font disimpan lokal, tampilan menyesuaikan status bar/keyboard (termasuk mode edge-to-edge Android 15).
+- APK ditandatangani dengan **kunci tetap** sehingga pembaruan bisa langsung menimpa versi lama. Kunci tidak disimpan di repo: workflow memakai secret `ANDROID_KEYSTORE_B64` (keystore dalam base64) + `ANDROID_KEYSTORE_PASS` bila ada (alias `ipseru`), dan bila belum ada, membuat kunci sekali lalu menyimpannya di cache GitHub Actions. Cache bisa terhapus bila tidak ada build selama 7 hari, jadi untuk jangka panjang simpan kunci sebagai secret (Settings → Secrets and variables → Actions). Versi lama (v2 ke bawah) memakai kunci debug yang berubah tiap build: bila muncul "Aplikasi tidak terpasang", hapus versi lama sekali lalu pasang v3.
+- Membangun APK lokal: Node.js 18+, JDK 17, Android SDK (platform 35), Gradle 8.9+ → `bash android/prepare-assets.sh && gradle -p android assembleRelease`.
 
 ## Publikasi
 
@@ -80,7 +88,9 @@ Workflow `.github/workflows/publish.yml` berjalan setiap ada perubahan di `main`
 ## Struktur
 ```
 public/                  situs (disajikan GitHub Pages, juga aset APK)
-  index.html, css/style.css, manifest.webmanifest, sw.js, icon.svg
+  index.html, css/style.css, css/fonts.css, fonts/, manifest.webmanifest, sw.js, icon.svg
+  js/polyfill.js         polyfill untuk WebView/peramban lama
+  js/avatar.js           kostumisasi karakter (avatar SVG)
   js/content*.js         materi, soal, glosarium, data game khas
   js/games.js            Piramida Quest, Jelajah Papan, Penyusup + helper soal
   js/games-party.js      Arena, Tebak Kata, Garis Waktu, Gali Situs, Sidang Juri, Kapten ALKI, Hitung Cepat

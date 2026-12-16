@@ -29,15 +29,60 @@ jobs:
           gradle-version: "8.9"
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build offline Android APK
-        run: gradle --no-daemon -p android assembleDebug
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Prepare web assets (transpile for older Android WebView)
+        run: bash android/prepare-assets.sh
+      # Kunci tanda tangan harus SAMA di setiap build agar pembaruan APK bisa menimpa versi lama.
+      # Paling aman: simpan kunci sebagai secret ANDROID_KEYSTORE_B64 (+ ANDROID_KEYSTORE_PASS).
+      # Bila secret belum ada, kunci dibuat sekali lalu disimpan di cache Actions (bukan di repo).
+      - name: Restore signing key cache
+        id: keycache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ipseru-key
+          key: ipseru-signing-key-v1
+      - name: Prepare signing key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          mkdir -p ~/.ipseru-key
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > ~/.ipseru-key/release.jks
+            printf '%s' "$KS_PASS" > ~/.ipseru-key/pass
+            echo "Memakai kunci dari secret."
+          elif [ ! -f ~/.ipseru-key/release.jks ]; then
+            openssl rand -hex 24 > ~/.ipseru-key/pass
+            keytool -genkeypair -keystore ~/.ipseru-key/release.jks -storepass "$(cat ~/.ipseru-key/pass)" -keypass "$(cat ~/.ipseru-key/pass)" \
+              -alias ipseru -keyalg RSA -keysize 2048 -validity 12000 -dname "CN=IPSeru, OU=Belajar, O=IPSeru, C=ID"
+            echo "Kunci baru dibuat dan disimpan di cache."
+          else
+            echo "Memakai kunci dari cache."
+          fi
+          echo "::add-mask::$(cat ~/.ipseru-key/pass)"
+          echo "IPSERU_KEYSTORE=$HOME/.ipseru-key/release.jks" >> "$GITHUB_ENV"
+          echo "IPSERU_KEYSTORE_PASS=$(cat ~/.ipseru-key/pass)" >> "$GITHUB_ENV"
+      - name: Build signed offline Android APK
+        run: gradle --no-daemon -p android assembleRelease
+      - name: Verify APK
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --print-certs "$APK" | head -5
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|sdkVersion|targetSdkVersion|native-code" || true
+          unzip -l "$APK" | grep -c "assets/" 
       - name: Publish APK download
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/IPSeru.apk
+          cp android/app/build/outputs/apk/release/app-release.apk /tmp/IPSeru.apk
+          NOTES="Versi APK Android terbaru IPSeru (v3). Bisa dipakai tanpa internet, mendukung Android 5.0 ke atas. Jika sebelumnya memasang versi lama (v2 atau lebih lama) dan muncul 'Aplikasi tidak terpasang', hapus dulu versi lama lalu pasang ulang. Mulai v3 pembaruan berikutnya bisa langsung menimpa."
           if ! gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "IPSeru Android" --notes "Versi APK Android terbaru IPSeru. Aplikasi dapat digunakan tanpa koneksi internet."
+            gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "IPSeru Android" --notes "$NOTES"
+          else
+            gh release edit latest --repo "$GITHUB_REPOSITORY" --notes "$NOTES" || true
           fi
           gh release upload latest /tmp/IPSeru.apk --repo "$GITHUB_REPOSITORY" --clobber
 

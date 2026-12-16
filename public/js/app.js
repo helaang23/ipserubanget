@@ -44,7 +44,7 @@
   }
   function renderHeader() {
     const [a, b] = Profile.lvlRange(), pct = Math.round(((Profile.d.xp - a) / (b - a)) * 100);
-    $("#hdr-prof").innerHTML = `<a href="#/profil" class="hp"><span class="hp-lv">Lv ${Profile.level()}</span><span class="hp-bar"><i style="width:${pct}%"></i></span><span class="hp-xp">${Profile.d.xp} XP</span></a>`;
+    $("#hdr-prof").innerHTML = `<a href="#/profil" class="hp">${Profile.d.av ? U.av({ name: Profile.d.name, av: Profile.d.av }) : ""}<span class="hp-lv">Lv ${Profile.level()}</span><span class="hp-bar"><i style="width:${pct}%"></i></span><span class="hp-xp">${Profile.d.xp} XP</span></a>`;
     $("#hdr-online").innerHTML = Net.code ? `<a href="#/online" class="room-pill">🟢 Room ${Net.code}</a>` : "";
   }
 
@@ -89,6 +89,7 @@
         <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
         <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah, ⚡ kuis kilat live, 🔎 tebak sistem pemerintahan, serta materi ideologi dunia. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
         <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/arena">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
+        <a class="kar-cta" href="#/karakter">${U.av({ name: name || "?", c: 4, av: Profile.d.av }, 1)}<span><b>${Profile.d.av ? "Ubah karaktermu" : "Buat karaktermu!"}</b><small>Rambut, baju, celana, hijab, aksesoris, dan lainnya</small></span>✏️</a>
         ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
       </div>
       <div class="hero-art">${U.pyramidHTML(["Kamu", "Ani", "Budi", "Citra", "Dodi", "Eka"].map((n, i) => ({ p: { name: i === 0 && name ? name : n, c: i }, pts: [30, 24, 22, 15, 14, 12][i] })))}</div>
@@ -282,6 +283,8 @@
     let nb = hasBot && vsBot ? Math.max(Math.min(botPref.n, g.max - 1), g.min - 1, 1) : 0, lv = botPref.lv;
     let n = vsBot && hasBot ? 1 : Math.max(g.min, Math.min(g.max, 4));
     const saved = store.get("ipseru-names") || [];
+    const avs = store.get("ipseru-avs") || [];
+    const avOf = (i) => (i === 0 && Profile.d.av) || (avs[i] = avs[i] || AV.rand("lokal" + i + Math.random()));
     const draw = () => {
       const names = [...Array(n)].map((_, i) => saved[i] || (i === 0 && Profile.d.name) || `Pemain ${i + 1}`);
       app.innerHTML = `<div class="crumb"><a href="#/bab/${chId}">‹ ${esc(c.title)}</a></div>
@@ -289,12 +292,13 @@
       <label class="fld"><span>Materi</span><select id="chs">${CONTENT.chapters.filter((x) => avail(g, x)).map((x) => `<option value="${x.id}" ${x.id === chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</select></label>
       ${optsHTML(g, chId)}
       <div class="fld"><span>Pemain manusia (total ${g.min}–${g.max} termasuk bot)</span><div class="stepper"><button class="btn sm" id="minus">−</button><b>${n}</b><button class="btn sm" id="plus">+</button></div></div>
-      <div class="names">${names.map((nm, i) => `<label class="name-in">${U.av({ name: nm, c: i })}<input data-n="${i}" value="${esc(nm)}" maxlength="16"></label>`).join("")}</div>
+      <p class="muted small">Ketuk avatar untuk mengacak karakter${Profile.d.av ? "" : ", atau <a href=\"#/karakter\">buat karaktermu sendiri</a>"}.</p><div class="names">${names.map((nm, i) => `<label class="name-in"><button type="button" class="av-btn" data-avr="${i}" title="Ganti karakter">${U.av({ name: nm, c: i, av: avOf(i) })}</button><input data-n="${i}" value="${esc(nm)}" maxlength="16"></label>`).join("")}</div>
       ${hasBot ? `<div class="bot-cfg"><div class="fld"><span>🤖 Lawan bot (bisa offline)</span><div class="stepper"><button class="btn sm" id="bminus">−</button><b>${nb}</b><button class="btn sm" id="bplus">+</button></div></div>${nb ? `<label class="fld"><span>Tingkat kesulitan bot</span>${botLvHTML(lv)}</label><div class="names">${makeBots(nb, lv, n).map((b) => `<span class="chip">${U.av(b)}<b>${esc(b.name)}</b></span>`).join("")}</div>` : `<p class="muted small">Main sendirian? Tambahkan bot sebagai lawan. Kesulitan <b>Adaptif</b> menyesuaikan diri dengan skormu.</p>`}</div>` : ""}
       ${n + nb < g.min ? `<p class="warn">Butuh minimal ${g.min} pemain${hasBot ? " (tambahkan bot)" : ""}.</p>` : ""}
       <button class="btn big" id="start" ${n + nb < g.min ? "disabled" : ""}>🚀 Mulai Permainan</button></div>`;
       const keep = () => app.querySelectorAll("[data-n]").forEach((inp) => (saved[+inp.dataset.n] = inp.value.trim()));
       const keepB = () => { const b = $("#blv"); if (b) lv = b.value; };
+      app.querySelectorAll("[data-avr]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); const i = +b.dataset.avr; if (i === 0 && Profile.d.av) return nav("#/karakter"); keep(); keepB(); avs[i] = AV.rand(); store.set("ipseru-avs", avs); draw(); }));
       $("#minus").onclick = () => { keep(); keepB(); if (n > (nb ? 1 : g.min)) { n--; draw(); } };
       $("#plus").onclick = () => { keep(); keepB(); if (n + nb < g.max) { n++; draw(); } else if (nb) { nb--; n++; draw(); } };
       if (hasBot) {
@@ -304,9 +308,9 @@
       }
       $("#chs").onchange = (e) => { keep(); nav(`#/setup/${gid}/${e.target.value}${vsBot ? "/bot" : ""}`); };
       $("#start").onclick = () => {
-        keep(); store.set("ipseru-names", saved);
+        keep(); store.set("ipseru-names", saved); store.set("ipseru-avs", avs);
         keepB(); if (nb) { botPref = { n: nb, lv }; store.set("ipseru-bot", botPref); }
-        const players = [...app.querySelectorAll("[data-n]")].map((inp, i) => ({ id: "p" + i, name: inp.value.trim() || `Pemain ${i + 1}`, c: i })).concat(makeBots(nb, lv, n));
+        const players = [...app.querySelectorAll("[data-n]")].map((inp, i) => ({ id: "p" + i, name: inp.value.trim() || `Pemain ${i + 1}`, c: i, av: avOf(i) })).concat(makeBots(nb, lv, n));
         Session.start("local", gid, $("#chs").value, players, readOpts(app));
       };
     };
@@ -418,6 +422,7 @@
   const PEER_OPTS = (() => { const o = { debug: 0 }; const x = qs.get("peer"); if (x) { const [h, pt] = x.split(":"); Object.assign(o, { host: h, port: +pt || 9000, path: "/", secure: false }); } return o; })();
   const rid = () => Math.random().toString(36).slice(2, 10);
   const newCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  const myAv = () => Profile.d.av || null;
   const cleanName = (n) => String(n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) || "Pemain";
   const Net = (window.Net = {
     code: null, pid: null, token: null, isHost: false, players: [], es: null, available: null, mode: null,
@@ -436,13 +441,13 @@
       this.available = !!this.mode; return this.available;
     },
     async create(name) {
-      if (this.mode === "server") { const j = await this.post("api/create", { name }); return this.attach({ ...j, mode: "server" }); }
+      if (this.mode === "server") { const j = await this.post("api/create", { name, av: myAv() }); return this.attach({ ...j, mode: "server" }); }
       const code = newCode(), pid = rid();
       await this.p2pHost({ code, pid, token: rid(), name: cleanName(name), players: null, state: null });
     },
     async join(code, name) {
       code = code.toUpperCase().trim();
-      if (this.mode === "server") { const j = await this.post("api/join", { code, name }); return this.attach({ ...j, mode: "server" }); }
+      if (this.mode === "server") { const j = await this.post("api/join", { code, name, av: myAv() }); return this.attach({ ...j, mode: "server" }); }
       const old = store.get("ipseru-net", 1);
       await this.p2pJoin(code, cleanName(name), old && old.code === code ? old : null);
     },
@@ -467,7 +472,7 @@
         let opened = false;
         peer.on("open", () => {
           opened = true; this.peer = peer; this.conns = {};
-          this.room = { code: saved.code, host: saved.pid, players: saved.players || [{ id: saved.pid, token: saved.token, name: saved.name }], state: saved.state || null, voice: {} };
+          this.room = { code: saved.code, host: saved.pid, players: saved.players || [{ id: saved.pid, token: saved.token, name: saved.name, av: myAv() }], state: saved.state || null, voice: {} };
           Object.assign(this, { code: saved.code, pid: saved.pid, token: saved.token, isHost: true, mode: "p2p" });
           this.saveHost(); this.hostLobby(); renderHeader(); ok();
         });
@@ -489,7 +494,7 @@
     saveHost() { const R = this.room; store.set("ipseru-net", { mode: "p2p", host: true, code: R.code, pid: this.pid, token: this.token, name: (R.players.find((p) => p.id === this.pid) || {}).name, players: R.players, state: R.state }, 1); },
     hostLobby() {
       const R = this.room; if (!R) return;
-      const m = { t: "lobby", host: R.host, players: R.players.map((p) => ({ id: p.id, name: p.name, online: p.id === R.host || !!this.conns[p.id], voice: !!R.voice[p.id] })) };
+      const m = { t: "lobby", host: R.host, players: R.players.map((p) => ({ id: p.id, name: p.name, av: p.av, online: p.id === R.host || !!this.conns[p.id], voice: !!R.voice[p.id] })) };
       this.bcast(m); this.handle(m); this.saveHost();
     },
     bcast(m, except) { for (const [id, c] of Object.entries(this.conns)) if (id !== except && c.open) try { c.send(m); } catch {} },
@@ -502,6 +507,7 @@
           let name = cleanName(m.name); while (R.players.some((x) => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + Math.floor(Math.random() * 90 + 10);
           p = { id: rid(), token: rid(), name }; R.players.push(p);
         }
+        p.av = window.AV ? AV.norm(m.av) || undefined : undefined;
         if (this.conns[p.id] && this.conns[p.id] !== c) try { this.conns[p.id].close(); } catch {}
         this.conns[p.id] = c; c.pid = p.id;
         c.send({ t: "welcome", code: R.code, pid: p.id, token: p.token, host: false });
@@ -531,7 +537,7 @@
         const go = () => {
           const c = peer.connect("ipseru-" + code, { reliable: true });
           const to = setTimeout(() => fail("Room tidak merespons. Pastikan kode benar dan host masih membuka room."), 15000);
-          c.on("open", () => c.send({ t: "hello", name, pid: old && old.pid, token: old && old.token }));
+          c.on("open", () => c.send({ t: "hello", name, av: myAv(), pid: old && old.pid, token: old && old.token }));
           c.on("data", (m) => {
             if (m.t === "welcome") { clearTimeout(to); done = true; this.conn = c; Object.assign(this, { code, pid: m.pid, token: m.token, isHost: false, mode: "p2p" }); store.set("ipseru-net", { mode: "p2p", host: false, code, pid: m.pid, token: m.token, name }, 1); this.status(""); renderHeader(); ok(); }
             else if (m.t === "refused") { clearTimeout(to); fail(m.reason); }
@@ -717,7 +723,7 @@
     const url = location.href.split("#")[0], jl = url.split("?")[0] + (qs.get("peer") ? "?peer=" + qs.get("peer") : "") + "#/join/" + Net.code;
     app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div>
     <div class="card lobby"><div class="room-code"><small>Kode Room</small><b>${Net.code}</b><span class="muted">Bagikan tautan ini ke teman (bisa dari HP mana pun):</span><div class="share"><input readonly value="${esc(jl)}" id="jl"><button class="btn sm" id="shr">${navigator.share ? "📤 Bagikan" : "📋 Salin"}</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Ayo main IPSeru! Masuk room " + Net.code + ": " + jl)}">WhatsApp</a></div></div><div id="net-st" class="muted"></div><p class="muted small">🎧 Ketuk <b>Gabung suara</b> di pojok kanan bawah untuk voice call, 💬 untuk obrolan, dan emoji untuk reaksi.</p>
-      <h3>👥 Pemain (${nh}${lnb ? ` + ${lnb} bot` : ""})</h3><div class="lobby-pl">${Net.players.map((p, i) => `<span class="chip ${p.online ? "" : "off"}">${U.av({ name: p.name, c: i })}<b>${esc(p.name)}</b>${p.id === Net.pid ? " (kamu)" : ""}${i === 0 ? " 👑" : ""}${Net.isHost && p.id !== Net.pid ? `<button class="x" data-kick="${p.id}" title="Keluarkan">✕</button>` : ""}</span>`).join("")}</div>
+      <h3>👥 Pemain (${nh}${lnb ? ` + ${lnb} bot` : ""})</h3><div class="lobby-pl">${Net.players.map((p, i) => `<span class="chip ${p.online ? "" : "off"}">${U.av({ name: p.name, c: i, av: p.av })}<b>${esc(p.name)}</b>${p.id === Net.pid ? " (kamu)" : ""}${i === 0 ? " 👑" : ""}${Net.isHost && p.id !== Net.pid ? `<button class="x" data-kick="${p.id}" title="Keluarkan">✕</button>` : ""}</span>`).join("")}</div>
       ${Net.isHost ? `<div class="host-cfg"><label class="fld"><span>Materi</span><select id="lc">${CONTENT.subjects.map((s) => `<optgroup label="${s.icon} ${esc(s.name)}">${CONTENT.chapters.filter((x) => x.subject === s.id).map((x) => `<option value="${x.id}" ${x.id === lobbyPref.chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label>
         <label class="fld"><span>Game</span><select id="lg">${gamesFor(lch).map((x) => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${x.id === lch.khas ? "⭐ " : ""}${x.icon} ${x.name} (${x.min}–${x.max})</option>`).join("")}</select></label><div id="lo">${optsHTML(g, lobbyPref.chId, lobbyPref.opts)}</div>
         ${g.bot ? `<div class="bot-cfg"><div class="fld"><span>🤖 Tambah bot</span><div class="stepper"><button class="btn sm" id="lbm">−</button><b>${lnb}</b><button class="btn sm" id="lbp">+</button></div></div>${lnb ? `<label class="fld"><span>Kesulitan bot</span>${botLvHTML(lobbyPref.lv || "adaptif")}</label>` : ""}</div>` : ""}
@@ -736,7 +742,7 @@
       app.querySelectorAll("[data-opt]").forEach((el) => (el.onchange = keep));
       $("#ls").onclick = () => {
         keep();
-        const players = Net.players.map((p, i) => ({ id: p.id, name: p.name, c: i })).concat(makeBots(lnb, lobbyPref.lv || "adaptif", nh));
+        const players = Net.players.map((p, i) => ({ id: p.id, name: p.name, c: i, av: window.AV ? AV.norm(p.av) || undefined : undefined })).concat(makeBots(lnb, lobbyPref.lv || "adaptif", nh));
         Session.start("online", lobbyPref.gid, lobbyPref.chId, players, lobbyPref.opts);
       };
     }
@@ -746,12 +752,46 @@
   function profile() {
     const lv = Profile.level(), d = Profile.d;
     const total = CONTENT.chapters.reduce((s, c) => s + Profile.stars(c.id), 0);
-    app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="card prof"><div class="prof-av">${U.av({ name: d.name || "?", c: 4 }, 1)}</div><input id="pn" value="${esc(d.name)}" placeholder="Namamu" maxlength="20"><div class="prof-title">Level ${lv} · ${TITLES[Math.min(lv - 1, TITLES.length - 1)]}</div><div class="stats"><div class="stat"><span>Total XP</span><b>${d.xp}</b></div><div class="stat"><span>Bintang</span><b>⭐ ${total}/${CONTENT.chapters.length * 3}</b></div><div class="stat"><span>Game selesai</span><b>${d.games}</b></div></div>
+    app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="card prof"><a class="prof-av" href="#/karakter" title="Ubah karakter">${d.av ? `<span class="prof-full" style="background:${AV.bgCol(d.av)}">${AV.svg(d.av, "full")}</span>` : U.av({ name: d.name || "?", c: 4 }, 1)}<span class="btn sm">✏️ ${d.av ? "Ubah" : "Buat"} karakter</span></a><input id="pn" value="${esc(d.name)}" placeholder="Namamu" maxlength="20"><div class="prof-title">Level ${lv} · ${TITLES[Math.min(lv - 1, TITLES.length - 1)]}</div><div class="stats"><div class="stat"><span>Total XP</span><b>${d.xp}</b></div><div class="stat"><span>Bintang</span><b>⭐ ${total}/${CONTENT.chapters.length * 3}</b></div><div class="stat"><span>Game selesai</span><b>${d.games}</b></div></div>
     <h3>Penguasaan Bab</h3><table class="tbl"><tr><th>Bab</th><th>Materi</th><th>Kuis</th><th>Sortir</th><th>Otak</th><th>Main</th><th>Bintang</th></tr>${CONTENT.chapters.map((c) => { const p = Profile.c(c.id); return `<tr><td><a href="#/bab/${c.id}">${c.icon} ${esc(c.title)}</a></td><td>${p.read.length}/${c.cards.length}</td><td>${p.quiz}%</td><td>${p.sort}%</td><td>${Object.keys(p.mg).length}</td><td>${p.played}</td><td>${"★".repeat(Profile.stars(c.id))}${"☆".repeat(3 - Profile.stars(c.id))}</td></tr>`; }).join("")}</table>
     <p class="muted small">⭐ Bintang 1: semua kartu materi dipahami · ⭐ Bintang 2: kuis ≥ 70% · ⭐ Bintang 3: menyelesaikan game multipemain atau sortir ≥ 80%.</p><button class="btn ghost sm" id="reset">Reset progres</button></div>`;
     $("#pn").onchange = (e) => { d.name = e.target.value.trim(); Profile.save(); };
-    $("#reset").onclick = async () => { if (await U.ask("Hapus semua XP dan progres di perangkat ini?", "Hapus")) { Profile.d = { name: d.name, xp: 0, ch: {}, games: 0 }; Profile.save(); profile(); } };
+    $("#reset").onclick = async () => { if (await U.ask("Hapus semua XP dan progres di perangkat ini?", "Hapus")) { Profile.d = { name: d.name, av: d.av, xp: 0, ch: {}, games: 0 }; Profile.save(); profile(); } };
   }
+
+  /* ---------------- Kostumisasi karakter ---------------- */
+  let karTab = "Badan";
+  function karakter() {
+    const orig = Profile.d.av ? { ...Profile.d.av } : null;
+    let cfg = AV.norm(Profile.d.av) || AV.rand();
+    const groups = [...new Set(AV.CATS.map((c) => c.g))];
+    const save = () => { Profile.d.av = { ...cfg }; Profile.save(); renderHeader(); };
+    const thumbMode = (k) => (["t", "p", "k", "tc", "pc"].includes(k) ? "full" : "head");
+    const opt = (c, v) => {
+      const on = cfg[c.k] === v, lab = AV.label(c.k, v);
+      if (c.c) { const col = c.k === "bg" ? AV.bgCol({ ...cfg, bg: v }) : c.c[v][1]; return `<button class="kar-sw${on ? " on" : ""}" data-k="${c.k}" data-v="${v}" title="${esc(lab)}" style="background:${col}"></button>`; }
+      const tm = thumbMode(c.k), t = { ...cfg, [c.k]: v };
+      return `<button class="kar-op${on ? " on" : ""} ${tm}" data-k="${c.k}" data-v="${v}" title="${esc(lab)}"><span style="background:${AV.bgCol(t)}">${AV.svg(t, tm)}</span><small>${esc(lab)}</small></button>`;
+    };
+    const draw = () => {
+      const keepY = window.scrollY, box = $(".kar-ed"), sx = box ? box.scrollTop : 0;
+      app.innerHTML = `<div class="crumb"><a href="#/profil">‹ Profil</a></div>
+      <div class="card kar"><div class="kar-prev"><div class="kar-stage" style="background:${AV.bgCol(cfg)}">${AV.svg(cfg, "full")}</div>
+        <b class="kar-nm">${esc(Profile.d.name || "Karaktermu")}</b>
+        <div class="kar-acts"><button class="btn sm" id="kr">🎲 Acak</button><button class="btn sm ghost" id="ku" ${orig ? "" : "disabled"}>↩️ Batalkan</button><a class="btn sm" href="#/profil">✅ Selesai</a></div>
+        <p class="muted small">Tersimpan otomatis dan tampil di semua game, termasuk saat main online.</p></div>
+      <div class="kar-side"><div class="kar-tabs">${groups.map((g) => `<button class="${g === karTab ? "on" : ""}" data-tab="${g}">${AV.CATS.find((c) => c.g === g).i} ${g}</button>`).join("")}</div>
+      <div class="kar-ed">${AV.CATS.filter((c) => c.g === karTab).map((c) => `<h4>${c.i} ${c.n}: <span>${esc(AV.label(c.k, cfg[c.k]))}</span></h4><div class="kar-opts ${c.c ? "sw" : ""}">${(c.c || c.l).map((_, v) => opt(c, v)).join("")}</div>`).join("")}</div></div></div>`;
+      window.scrollTo(0, keepY); const nb = $(".kar-ed"); if (nb) nb.scrollTop = sx;
+      app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { karTab = b.dataset.tab; draw(); const e = $(".kar-ed"); if (e) e.scrollTop = 0; }));
+      app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { cfg[b.dataset.k] = +b.dataset.v; save(); draw(); }));
+      $("#kr").onclick = () => { cfg = AV.rand(); save(); draw(); };
+      $("#ku").onclick = () => { if (orig) { cfg = AV.norm(orig); save(); draw(); } };
+    };
+    if (!Profile.d.av) save();
+    draw();
+  }
+  route(/^\/karakter$/, karakter);
 
   route(/^\/bab\/(\w+)\/materi$/, (id) => chapter(id, "materi"));
   route(/^\/bab\/(\w+)\/otak$/, (id) => chapter(id, "otak"));
