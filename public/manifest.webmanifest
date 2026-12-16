@@ -1,14 +1,19 @@
 {
-  "name": "IPSeru! — Belajar jadi permainan",
+  "name": "IPSeru! — Belajar IPS, PPKn & Sejarah Lewat Game",
   "short_name": "IPSeru!",
-  "description": "Belajar IPS, PPKn, dan Sejarah lewat kuis singkat, juga secara offline.",
+  "description": "75 bab Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah SMA dengan game khas tiap bab, mini game, dan main online bersama voice call.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f7f8fc",
-  "theme_color": "#111827",
+  "background_color": "#fff8ef",
+  "theme_color": "#6d28d9",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

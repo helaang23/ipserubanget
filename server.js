@@ -12,7 +12,7 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = process.env.PORT || 3000;
-const PUB = path.join(__dirname, "public");
+const PUB = fs.existsSync(path.join(__dirname, "public", "index.html")) ? path.join(__dirname, "public") : __dirname;
 const MAX_PLAYERS = 12;
 const ROOM_TTL = 3 * 60 * 60 * 1000;
 const rooms = new Map();
@@ -27,7 +27,7 @@ function push(res, msg) { try { res.write(`data: ${JSON.stringify(msg)}\n\n`); }
 function sendTo(room, pid, msg) { for (const res of room.clients.get(pid) || []) push(res, msg); }
 function broadcast(room, msg, except) { for (const [pid, set] of room.clients) if (pid !== except) for (const res of set) push(res, msg); }
 function lobby(room) {
-  broadcast(room, { t: "lobby", host: room.host, players: room.players.map((p) => ({ id: p.id, name: p.name, online: room.clients.has(p.id) })) });
+  broadcast(room, { t: "lobby", host: room.host, players: room.players.map((p) => ({ id: p.id, name: p.name, online: room.clients.has(p.id), voice: !!(room.voice && room.voice[p.id]) })) });
 }
 function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(obj)); }
 function body(req) {
@@ -98,6 +98,12 @@ async function api(req, res, url) {
       sendTo(room, m.pid, { t: "closed", reason: "Kamu dikeluarkan dari room oleh host." });
       room.players = room.players.filter((x) => x.id !== m.pid);
       lobby(room);
+    } else if (m.t === "chat" || m.t === "react") {
+      broadcast(room, { t: m.t, from: p.id, name: p.name, text: String(m.text || "").slice(0, 200), e: String(m.e || "").slice(0, 8) });
+    } else if (m.t === "voice") {
+      room.voice = room.voice || {};
+      if (m.on) room.voice[p.id] = 1; else delete room.voice[p.id];
+      lobby(room);
     } else if (m.t === "leave") {
       room.players = room.players.filter((x) => x.id !== p.id);
       if (!room.players.length) rooms.delete(room.code);
@@ -112,7 +118,7 @@ function serveStatic(req, res, url) {
   let file = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, "");
   if (file.endsWith("/") || file === "\\") file += "index.html";
   const full = path.join(PUB, file);
-  if (!full.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  if (!full.startsWith(PUB) || /(^|[\\/])\./.test(path.relative(PUB, full)) || path.relative(PUB, full) === "server.js") { res.writeHead(403); return res.end(); }
   fs.readFile(full, (err, data) => {
     if (err) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("404"); }
     res.writeHead(200, { "Content-Type": MIME[path.extname(full)] || "application/octet-stream", "Cache-Control": "no-cache" });

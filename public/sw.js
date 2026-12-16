@@ -1,5 +1,16 @@
-const CACHE="ipseru-v1";
-const CORE=["./","./index.html","./style.css","./app.js","./manifest.webmanifest","./icon.svg"];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
-self.addEventListener("fetch",event=>{if(event.request.method!=="GET")return;const url=new URL(event.request.url);if(url.origin!==self.location.origin)return;event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy))}return response}).catch(()=>caches.match("./index.html"))))});
+/* Service worker IPSeru!: jaringan dulu (agar selalu versi terbaru), cache sebagai cadangan offline. */
+const CACHE = "ipseru-v2";
+const CORE = ["./", "./index.html", "./css/style.css", "./manifest.webmanifest", "./icon.svg", "./js/app.js", "./js/content-eko2.js", "./js/content-geo2.js", "./js/content-glos.js", "./js/content-islam.js", "./js/content-khas.js", "./js/content-pkn.js", "./js/content-pkn2.js", "./js/content-sej2.js", "./js/content-sejarah.js", "./js/content-seru.js", "./js/content-sos2.js", "./js/content.js", "./js/games-khas.js", "./js/games-otak.js", "./js/games-party.js", "./js/games-seru.js", "./js/games.js", "./js/vendor/peerjs.min.js"];
+self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
+self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  const font = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (url.origin !== self.location.origin && !font) return;
+  if (url.pathname.includes("/api/")) return;
+  e.respondWith(fetch(e.request).then((res) => {
+    if (res.ok || res.type === "opaque") { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request).then((hit) => hit || (e.request.mode === "navigate" ? caches.match("./index.html") : undefined))));
+});

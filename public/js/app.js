@@ -1,0 +1,720 @@
+/* =========================================================
+   IPSeru! — Aplikasi utama: navigasi, profil & XP, mode solo,
+   sesi permainan lokal / online.
+   ========================================================= */
+(function () {
+  const { esc, shuffle, ch: getCh, subj } = U;
+  const app = document.getElementById("app");
+  const $ = (s, r = document) => r.querySelector(s);
+
+  /* ---------------- Penyimpanan aman (bisa diblokir browser) ---------------- */
+  const store = {
+    get(k, ss) { try { return JSON.parse((ss ? sessionStorage : localStorage).getItem(k) || "null"); } catch { return null; } },
+    set(k, v, ss) { try { (ss ? sessionStorage : localStorage).setItem(k, JSON.stringify(v)); } catch {} },
+    del(k, ss) { try { (ss ? sessionStorage : localStorage).removeItem(k); } catch {} }
+  };
+
+  /* ---------------- Profil, XP, lencana ---------------- */
+  const Profile = {
+    d: store.get("ipseru-profile") || { name: "", xp: 0, ch: {}, games: 0 },
+    save() { store.set("ipseru-profile", this.d); renderHeader(); },
+    c(id) { const c = (this.d.ch[id] = this.d.ch[id] || { read: [], quiz: 0, sort: 0, played: 0 }); c.mg = c.mg || {}; return c; },
+    level() { return Math.floor(Math.sqrt(this.d.xp / 40)) + 1; },
+    lvlRange() { const l = this.level(); return [40 * (l - 1) ** 2, 40 * l ** 2]; },
+    addXP(n, why) { if (!n) return; this.d.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
+    stars(id) { const c = this.c(id), chp = getCh(id); return (c.read.length >= chp.cards.length ? 1 : 0) + (c.quiz >= 70 ? 1 : 0) + (c.played > 0 || c.sort >= 80 || Object.keys(c.mg).length >= 3 ? 1 : 0); }
+  };
+  const TITLES = ["Pengamat Pemula", "Penjelajah Sosial", "Analis Muda", "Peneliti Lapangan", "Pakar IPS", "Begawan IPS"];
+  function toast(msg) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.classList.add("show"), 10);
+    setTimeout(() => { t.classList.remove("show"); setTimeout(() => t.remove(), 400); }, 2200);
+  }
+  function confetti() {
+    const box = document.createElement("div"); box.className = "confetti";
+    for (let i = 0; i < 60; i++) { const s = document.createElement("i"); s.style.left = Math.random() * 100 + "%"; s.style.background = U.COLORS[i % 12]; s.style.animationDelay = Math.random() * 0.6 + "s"; s.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(s); }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3000);
+  }
+  function renderHeader() {
+    const [a, b] = Profile.lvlRange(), pct = Math.round(((Profile.d.xp - a) / (b - a)) * 100);
+    $("#hdr-prof").innerHTML = `<a href="#/profil" class="hp"><span class="hp-lv">Lv ${Profile.level()}</span><span class="hp-bar"><i style="width:${pct}%"></i></span><span class="hp-xp">${Profile.d.xp} XP</span></a>`;
+    $("#hdr-online").innerHTML = Net.code ? `<a href="#/online" class="room-pill">🟢 Room ${Net.code}</a>` : "";
+  }
+
+  /* ---------------- Penghitung mundur global ---------------- */
+  setInterval(() => {
+    document.querySelectorAll("[data-ends]").forEach((el) => {
+      const left = Math.ceil((+el.dataset.ends - Date.now()) / 1000);
+      const txt = left > 0 ? String(left) : el.dataset.stop || "0";
+      if (el.textContent !== txt) el.textContent = txt;
+      el.classList.toggle("urgent", left > 0 && left <= 5);
+      el.classList.toggle("over", left <= 0);
+    });
+  }, 250);
+  const avail = (g, c) => !g.avail || g.avail(c);
+  const gamesFor = (c) => Games.list.filter((g) => avail(g, c));
+
+  /* ---------------- Router ---------------- */
+  const routes = [];
+  const route = (re, fn) => routes.push([re, fn]);
+  function go() {
+    const h = location.hash.slice(1) || "/";
+    window.scrollTo(0, 0);
+    for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
+    home();
+  }
+  window.addEventListener("hashchange", go);
+  const nav = (h) => (location.hash = h);
+
+  /* ---------------- Beranda ---------------- */
+  function home() {
+    const name = Profile.d.name;
+    app.innerHTML = `
+    <section class="hero">
+      <div class="hero-txt">
+        <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
+        <p>Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah di peta kekhalifahan, ⚡ kuis kilat live, 🔎 tebak negara dari sistem pemerintahannya, roleplay kasta, sidang juri, pemilu, escape room Proklamasi, dan banyak lagi. Plus 🧠 <b>Asah Otak</b>: ${window.MG ? MG.list.length : ""} mini game hafalan dan logika. Main online dari HP mana pun lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
+        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a></div>
+        ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
+      </div>
+      <div class="hero-art">${U.pyramidHTML(["Kamu", "Ani", "Budi", "Citra", "Dodi", "Eka"].map((n, i) => ({ p: { name: i === 0 && name ? name : n, c: i }, pts: [30, 24, 22, 15, 14, 12][i] })))}</div>
+    </section>
+    <section class="howto">
+      <div><span>📖</span><b>Pelajari</b><p>${CONTENT.chapters.length} bab: kartu materi, glosarium istilah, dan contoh kontekstual Indonesia.</p></div>
+      <div><span>🎮</span><b>Mainkan</b><p>${Games.list.length} game multipemain (hingga 12 orang, Kuis Kilat hingga 40), main di 1 perangkat atau online + voice call.</p></div>
+      <div><span>🧠</span><b>Refleksikan</b><p>Insight otomatis dan pertanyaan diskusi setelah tiap ronde.</p></div>
+      <div><span>🏅</span><b>Naik Level</b><p>Kumpulkan XP dan bintang penguasaan setiap bab.</p></div>
+    </section>
+    <div class="subj-filter"><button class="on" data-sf="">Semua</button>${CONTENT.subjects.map((s) => `<button data-sf="${s.id}" style="--sc:${s.color}">${s.icon} ${s.name}</button>`).join("")}<input id="chq" placeholder="🔎 Cari bab atau istilah…"></div>
+    ${CONTENT.subjects.map((s) => `
+      <section class="subj" data-s="${s.id}" style="--sc:${s.color}">
+        <h2>${s.icon} ${s.name}</h2><p class="muted">${s.desc}</p>
+        <div class="ch-grid">${CONTENT.chapters.filter((c) => c.subject === s.id).map((c) => chCard(c)).join("")}</div>
+      </section>`).join("")}
+    <section class="subj soon" style="--sc:#64748b"><h2>🧩 Tambah bab sendiri</h2><p class="muted">Konten modular: guru dapat menambah bab baru (misalnya konflik sosial, mitigasi bencana, APBN) hanya dengan menambah data di <code>js/content*.js</code>. Game otomatis menyesuaikan dengan data yang tersedia (soal, pasangan konsep, garis waktu, kasus, dilema, dst.).</p></section>`;
+    let sf = "";
+    const filt = () => {
+      const q = U.norm($("#chq").value || "");
+      app.querySelectorAll(".subj[data-s]").forEach((sec) => {
+        let n = 0;
+        sec.querySelectorAll(".ch-card").forEach((a) => { const c = getCh(a.getAttribute("href").split("/")[2]); const hay = U.norm([c.title, c.tagline, ...(c.terms || []).map((t) => t[0]), ...c.cards.map((k) => k.t)].join(" ")); const ok = !q || hay.includes(q); a.style.display = ok ? "" : "none"; if (ok) n++; });
+        sec.style.display = (!sf || sec.dataset.s === sf) && n ? "" : "none";
+      });
+    };
+    app.querySelectorAll("[data-sf]").forEach((b) => (b.onclick = () => { sf = b.dataset.sf; app.querySelectorAll("[data-sf]").forEach((x) => x.classList.toggle("on", x === b)); filt(); }));
+    $("#chq").oninput = filt;
+    const ok = $("#nmok");
+    if (ok) ok.onclick = () => { const v = $("#nm").value.trim(); if (v) { Profile.d.name = v; Profile.save(); toast(`Halo, ${v}! 👋`); home(); } };
+  }
+  function chCard(c) {
+    const st = Profile.stars(c.id);
+    const k = c.khas && Games.get(c.khas);
+    return `<a class="ch-card${c.featured ? " feat" : ""}" href="#/bab/${c.id}"><div class="ch-ic">${c.icon}</div><div class="ch-t">${esc(c.title)}</div><div class="ch-tag">${esc(c.tagline)}</div><div class="ch-stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${k ? `<span class="ribbon">${k.icon} ${esc(k.name)}</span>` : ""}</a>`;
+  }
+
+  /* ---------------- Halaman bab ---------------- */
+  function chapter(id, tab) {
+    const c = getCh(id); if (!c) return home();
+    const s = subj(c.subject), P = Profile.c(id);
+    tab = tab || "main";
+    app.innerHTML = `
+    <div class="crumb"><a href="#/">Beranda</a> › ${s.icon} ${s.name}</div>
+    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}% · 🧩 sortir terbaik ${P.sort}% · 🎮 ${P.played}× main</div></div></section>
+    <div class="tabs"><a class="${tab === "main" ? "on" : ""}" href="#/bab/${id}">🎮 Main</a><a class="${tab === "materi" ? "on" : ""}" href="#/bab/${id}/materi">📖 Materi</a>${window.MG ? `<a class="${tab === "otak" ? "on" : ""}" href="#/bab/${id}/otak">🧠 Asah Otak</a>` : ""}</div>
+    <div id="tabc"></div>`;
+    const tc = $("#tabc");
+    if (tab === "otak") {
+      const L = MG.for(c);
+      tc.innerHTML = `<p class="muted">Mini game untuk <b>menghafal dan menguasai istilah</b> bab ini, plus latihan <b>logika, penalaran verbal, ingatan, dan ketelitian (klerikal)</b> ala tes psikotes/TPA, semuanya memakai materi bab. Rekor terbaikmu tersimpan. Mini game yang sama juga muncul sebagai quest di <b>Arena Tantangan</b>, <b>Piramida Quest</b>, dan game <b>Duel Otak</b>.</p>` +
+        Object.entries(MG.CATS).map(([cat, nm]) => { const gs = L.filter((g) => g.cat === cat); return gs.length ? `<h3 class="sec">${nm}</h3><div class="game-grid">${gs.map((g) => `<div class="game-card"><div class="gc-ic">${g.icon}</div><h3>${esc(g.name)}</h3><div class="gc-pl">1 pemain · ${g.dur} detik${P.mg[g.id] ? ` · 🏆 rekor ${P.mg[g.id]}` : ""}</div><p>${esc(g.desc)}</p><div class="gc-btns"><button class="btn" data-mg="${g.id}">▶️ Mainkan</button></div></div>`).join("")}</div>` : ""; }).join("") +
+        `<div class="card"><h3>👥 Mau adu dengan teman?</h3><p>Mainkan <b>🧠 Duel Otak</b>: semua pemain memainkan mini game yang sama dengan soal identik, lalu peringkatnya masuk piramida.</p><div class="gc-btns"><a class="btn" href="#/setup/duel/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/duel/${id}">🌐 Online</a></div></div>`;
+      tc.onclick = (e) => { const b = e.target.closest("[data-mg]"); if (b) playMini(id, b.dataset.mg); };
+    } else if (tab === "materi") {
+      tc.innerHTML = `<p class="muted">Ketuk kartu untuk membalik dan melihat contoh nyata. Tandai “Sudah paham” untuk mendapat XP.</p><div class="flip-grid">${c.cards.map((k, i) => `
+        <div class="flip" data-i="${i}"><div class="flip-in"><div class="face front"><div class="fn">${i + 1}</div><h3>${esc(k.t)}</h3><p>${esc(k.b)}</p><span class="hint">Ketuk untuk contoh ↻</span></div><div class="face back"><h4>📍 Contoh Kontekstual</h4><p>${esc(k.ex)}</p><button class="btn sm ${P.read.includes(i) ? "done" : ""}" data-read="${i}">${P.read.includes(i) ? "✅ Sudah paham" : "Tandai sudah paham"}</button></div></div></div>`).join("")}</div>
+        ${glossary(c)}
+        <div class="center"><a class="btn big" href="#/kuis/${id}">📝 Uji pemahaman: Kuis Latihan</a> ${window.MG ? `<a class="btn big ghost" href="#/bab/${id}/otak">🧠 Hafalkan istilah</a>` : ""}</div>`;
+      tc.onclick = (e) => {
+        const r = e.target.closest("[data-read]");
+        if (r) { e.stopPropagation(); const i = +r.dataset.read; if (!P.read.includes(i)) { P.read.push(i); Profile.addXP(5, "Kartu materi dipahami"); r.textContent = "✅ Sudah paham"; r.classList.add("done"); if (P.read.length === c.cards.length) { confetti(); toast("⭐ Semua materi bab ini selesai!"); } } return; }
+        const f = e.target.closest(".flip"); if (f) f.classList.toggle("flipped");
+      };
+    } else {
+      const gs = gamesFor(c), khas = gs.find((g) => g.id === c.khas);
+      const gcard = (g, feat) => `
+        <div class="game-card${feat ? " feat khas" : ""}">${feat ? `<span class="ribbon">⭐ Game Khas Bab Ini</span>` : ""}<div class="gc-ic">${g.icon}</div><h3>${g.name}</h3><div class="gc-pl">${g.min}–${g.max} pemain</div><p>${g.desc}</p>
+        <div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${g.id}/${id}">🌐 Online</a></div></div>`;
+      tc.innerHTML = `${khas ? `<div class="khas-wrap">${gcard(khas, 1)}</div>` : ""}<h3 class="sec">👥 Game Multipemain Lainnya</h3><div class="game-grid">${gs.filter((g) => g !== khas).map((g) => gcard(g)).join("")}</div>
+        <h3 class="sec">🙋 Latihan Solo</h3><div class="game-grid">
+        <div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>
+        ${window.MG ? `<div class="game-card"><div class="gc-ic">🧠</div><h3>Asah Otak</h3><div class="gc-pl">1 pemain · ${MG.for(c).length} mini game</div><p>Hafalan istilah (pencocokan, menara istilah, rangkai huruf, lengkapi definisi, detektif istilah) plus logika, ingatan, dan ketelitian.</p><div class="gc-btns"><a class="btn" href="#/bab/${id}/otak">Buka</a></div></div>` : ""}
+        <div class="game-card"><div class="gc-ic">📝</div><h3>Kuis Latihan</h3><div class="gc-pl">1 pemain · ${c.quiz.length} soal</div><p>Soal bertingkat (mudah–sulit) lengkap dengan pembahasan. Raih minimal 70% untuk bintang penguasaan.</p><div class="gc-btns"><a class="btn" href="#/kuis/${id}">Mainkan</a></div></div>
+        </div>`;
+    }
+  }
+
+  function glossary(c) {
+    const T = (c.terms || []).filter((t) => t[0] && t[1]);
+    if (!T.length) return "";
+    return `<details class="card glos" open><summary><b>📚 Glosarium Istilah (${T.length})</b></summary><input class="glos-q" placeholder="🔎 Cari istilah…"><table class="tbl">${[...T].sort((a, b) => a[0].localeCompare(b[0], "id")).map((t) => `<tr><td><b>${esc(t[0])}</b></td><td>${esc(t[1])}</td></tr>`).join("")}</table></details>`;
+  }
+  document.addEventListener("input", (e) => {
+    if (!e.target.classList.contains("glos-q")) return;
+    const q = e.target.value.toLowerCase();
+    e.target.parentElement.querySelectorAll("tr").forEach((tr) => (tr.style.display = tr.textContent.toLowerCase().includes(q) ? "" : "none"));
+  });
+  function playMini(chId, gid) {
+    const g = MG.get(gid);
+    MG.play({ gid, chId, seed: Math.floor(Math.random() * 1e9), dur: g.dur, solo: true, onDone: (n) => {
+      const P = Profile.c(chId), old = P.mg[gid] || 0, nb = n > old;
+      if (nb) P.mg[gid] = n;
+      Profile.addXP(Math.min(40, Math.round(n / 5)), g.name);
+      if (location.hash === `#/bab/${chId}/otak`) chapter(chId, "otak");
+      return { best: Math.max(n, old), newBest: nb && n > 0 };
+    } });
+  }
+
+  /* ---------------- Kuis latihan solo ---------------- */
+  function quiz(id) {
+    const c = getCh(id), qs = shuffle(c.quiz.map((q) => ({ ...q, src: c.title })));
+    let i = 0, score = 0, streak = 0, chosen = null;
+    const draw = () => {
+      if (i >= qs.length) {
+        const pct = Math.round((score / qs.length) * 100), P = Profile.c(id);
+        if (pct > P.quiz) P.quiz = pct;
+        Profile.addXP(score * 4 + (pct === 100 ? 20 : 0), "Kuis latihan");
+        if (pct >= 70) confetti();
+        app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card win"><div class="big-emoji">${pct >= 70 ? "🎉" : "💪"}</div><h2>Skor ${score}/${qs.length} (${pct}%)</h2><p>${pct >= 90 ? "Luar biasa! Kamu menguasai bab ini." : pct >= 70 ? "Bagus! Bintang penguasaan kamu raih." : "Coba baca kartu materi lagi, lalu ulangi kuisnya."}</p><div class="hero-cta center"><a class="btn" href="#/kuis/${id}">Ulangi</a><a class="btn ghost" href="#/bab/${id}/materi">Baca Materi</a></div></div>`;
+        return;
+      }
+      const q = qs[i], rev = chosen !== null;
+      app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div>
+      <div class="quiz-top"><span>Soal ${i + 1}/${qs.length}</span><span>${["", "🟢 Mudah", "🟡 Sedang", "🔴 Sulit"][q.d]}</span><span>🔥 Combo ${streak}</span><span>⭐ ${score}</span></div>
+      <div class="pbar"><i style="width:${(i / qs.length) * 100}%"></i></div>
+      <div class="solo-q">${qHTML(q, rev, chosen)}</div>${rev ? `<div class="center"><button class="btn big" id="nx">${i + 1 < qs.length ? "Soal berikutnya ➜" : "Lihat hasil"}</button></div>` : ""}`;
+      app.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { chosen = +b.dataset.i; if (chosen === q.a) { score++; streak++; } else streak = 0; draw(); }));
+      const nx = $("#nx"); if (nx) nx.onclick = () => { i++; chosen = null; draw(); };
+    };
+    draw();
+  }
+  function qHTML(q, reveal, chosen) {
+    return `<div class="qbox"><div class="qtext">${esc(q.q)}</div><div class="opts">${q.o.map((o, i) => `<button class="opt${reveal ? (i === q.a ? " ok" : i === chosen ? " bad" : "") : ""}" ${reveal ? "disabled" : `data-i="${i}"`}><span class="optl">${"ABCD"[i]}</span>${esc(o)}</button>`).join("")}</div>${reveal ? `<div class="expl ${chosen === q.a ? "good" : "badx"}"><b>${chosen === q.a ? "✅ Benar!" : "❌ Kurang tepat."}</b> ${esc(q.e)}</div>` : ""}</div>`;
+  }
+
+  /* ---------------- Sortir Kilat solo ---------------- */
+  function sortir(id) {
+    const c = getCh(id), S = c.sort;
+    app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card center"><div class="big-emoji">🧩</div><h2>Sortir Kilat</h2><p><b>${esc(S.prompt)}</b></p><p class="muted">Ketuk kategori yang tepat untuk setiap kartu. Waktu 60 detik. Jawaban benar beruntun menambah combo.</p><button class="btn big" id="go">Mulai!</button></div>`;
+    $("#go").onclick = () => {
+      const items = shuffle(S.items);
+      let i = 0, pts = 0, ok = 0, combo = 0, t = 60, wrong = [];
+      const timer = setInterval(() => { t--; const el = $("#tm"); if (el) el.textContent = t; if (t <= 0) end(); }, 1000);
+      const end = () => {
+        clearInterval(timer);
+        const pct = Math.round((ok / items.length) * 100), P = Profile.c(id);
+        if (pct > P.sort) P.sort = pct;
+        Profile.addXP(Math.round(pts / 10), "Sortir Kilat");
+        if (pct >= 80) confetti();
+        app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card win"><div class="big-emoji">🧩</div><h2>${pts} poin · ${ok}/${items.length} tepat</h2>${wrong.length ? `<h4>Yang perlu dicermati:</h4><ul class="wrong-list">${wrong.map(([it, cat]) => `<li><b>${esc(it)}</b> → ${esc(S.cats[cat])}</li>`).join("")}</ul>` : "<p>Sempurna! Semua kartu tepat.</p>"}<div class="hero-cta center"><a class="btn" href="#/sortir/${id}">Main lagi</a><a class="btn ghost" href="#/bab/${id}">Kembali</a></div></div>`;
+      };
+      const draw = (fb) => {
+        if (i >= items.length) return end();
+        const [txt] = items[i];
+        app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="quiz-top"><span>⏱️ <b id="tm">${t}</b>s</span><span>Kartu ${i + 1}/${items.length}</span><span>🔥 x${Math.max(1, combo)}</span><span>⭐ ${pts}</span></div>
+        <div class="sort-card ${fb || ""}">${esc(txt)}</div><p class="center muted">${esc(S.prompt)}</p>
+        <div class="sort-cats">${S.cats.map((k, j) => `<button class="btn cat c${j}" data-c="${j}">${esc(k)}</button>`).join("")}</div>`;
+        app.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => {
+          const right = +b.dataset.c === items[i][1];
+          if (right) { combo++; ok++; pts += 10 * Math.max(1, combo); } else { combo = 0; wrong.push(items[i]); }
+          i++; draw(right ? "flash-ok" : "flash-bad");
+        }));
+      };
+      draw();
+    };
+  }
+
+  /* ---------------- Opsi game (dipakai setup lokal & lobi online) ---------------- */
+  function optsHTML(g, chId, vals) {
+    return (g.options(chId) || []).map((o) => `<label class="fld"><span>${o.label}</span><select data-opt="${o.id}">${o.choices.map(([v, l]) => `<option value="${v}" ${(vals && vals[o.id] ? vals[o.id] : o.def) === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>`).join("");
+  }
+  function readOpts(root) { const o = {}; root.querySelectorAll("[data-opt]").forEach((s) => (o[s.dataset.opt] = s.value)); return o; }
+
+  /* ---------------- Setup main 1 perangkat ---------------- */
+  function setup(gid, chId) {
+    const g = Games.get(gid), c = getCh(chId); if (!g || !c) return home();
+    if (!avail(g, c)) return nav(`#/bab/${chId}`);
+    let n = Math.max(g.min, Math.min(g.max, 4));
+    const saved = store.get("ipseru-names") || [];
+    const draw = () => {
+      const names = [...Array(n)].map((_, i) => saved[i] || (i === 0 && Profile.d.name) || `Pemain ${i + 1}`);
+      app.innerHTML = `<div class="crumb"><a href="#/bab/${chId}">‹ ${esc(c.title)}</a></div>
+      <div class="card setup"><h2>${g.icon} ${g.name} · 📱 Satu Perangkat</h2><p class="muted">${g.desc}</p>
+      <label class="fld"><span>Materi</span><select id="chs">${CONTENT.chapters.filter((x) => avail(g, x)).map((x) => `<option value="${x.id}" ${x.id === chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</select></label>
+      ${optsHTML(g, chId)}
+      <div class="fld"><span>Jumlah pemain (${g.min}–${g.max})</span><div class="stepper"><button class="btn sm" id="minus">−</button><b>${n}</b><button class="btn sm" id="plus">+</button></div></div>
+      <div class="names">${names.map((nm, i) => `<label class="name-in">${U.av({ name: nm, c: i })}<input data-n="${i}" value="${esc(nm)}" maxlength="16"></label>`).join("")}</div>
+      <button class="btn big" id="start">🚀 Mulai Permainan</button></div>`;
+      const keep = () => app.querySelectorAll("[data-n]").forEach((inp) => (saved[+inp.dataset.n] = inp.value.trim()));
+      $("#minus").onclick = () => { keep(); if (n > g.min) { n--; draw(); } };
+      $("#plus").onclick = () => { keep(); if (n < g.max) { n++; draw(); } };
+      $("#chs").onchange = (e) => { keep(); nav(`#/setup/${gid}/${e.target.value}`); };
+      $("#start").onclick = () => {
+        keep(); store.set("ipseru-names", saved);
+        const players = [...app.querySelectorAll("[data-n]")].map((inp, i) => ({ id: "p" + i, name: inp.value.trim() || `Pemain ${i + 1}`, c: i }));
+        Session.start("local", gid, $("#chs").value, players, readOpts(app));
+      };
+    };
+    draw();
+  }
+
+  /* ---------------- Sesi permainan ---------------- */
+  const Session = (window.Session = {
+    mode: null, state: null, awarded: new Set(),
+    start(mode, gid, chId, players, opts) {
+      const g = Games.get(gid);
+      const st = g.init(players, chId, opts);
+      st.gid = gid; st.uid = Math.random().toString(36).slice(2); st.v = 1;
+      st.host = mode === "online" ? Net.pid : null; st.opts = opts;
+      this.mode = mode; this.state = st;
+      if (mode === "online") Net.send({ t: "state", state: st });
+      if (location.hash !== "#/play") nav("#/play"); else play();
+    },
+    dispatch(action) {
+      if (this.mode === "online" && !Net.isHost) return Net.send({ t: "action", action });
+      this.apply(action, this.mode === "online" ? Net.pid : null);
+    },
+    apply(action, from) {
+      if (!this.state) return;
+      const g = Games.get(this.state.gid);
+      g.reduce(this.state, action, from);
+      this.state.v++;
+      if (this.mode === "online") Net.send({ t: "state", state: this.state });
+      if (location.hash === "#/play") play();
+    },
+    remote(state) {
+      this.mode = "online"; this.state = state;
+      if (!state) { if (location.hash === "#/play") nav("#/online"); return; }
+      if (location.hash !== "#/play") nav("#/play"); else play();
+    },
+    exit() {
+      if (this.mode === "online") { if (Net.isHost) Net.send({ t: "state", state: null }); this.state = null; nav("#/online"); }
+      else { const ch = this.state && this.state.chId; this.state = null; nav(ch ? `#/bab/${ch}` : "#/"); }
+    }
+  });
+
+  let autoT = null;
+  GK.rerender = () => { if (location.hash === "#/play") play(); };
+  function play() {
+    const st = Session.state;
+    if (!st) return nav(Session.mode === "online" ? "#/online" : "#/");
+    const g = Games.get(st.gid), c = getCh(st.chId);
+    let root = $("#groot");
+    if (!root || root.dataset.uid !== st.uid) {
+      app.innerHTML = `<div class="play-top"><div><b>${g.icon} ${g.name}</b> · ${c.icon} ${esc(c.title)} ${Session.mode === "online" ? `<span class="room-pill">🌐 ${Net.code}</span>` : `<span class="room-pill">📱 1 perangkat</span>`}</div><button class="btn sm ghost" id="exit">${Session.mode === "online" && !Net.isHost ? "Ke Lobi" : "Akhiri"}</button></div><div id="groot" data-uid="${st.uid}"></div><div class="center endbar" hidden></div>`;
+      $("#exit").onclick = async () => { if (await U.ask("Keluar dari permainan ini?", "Keluar")) Session.exit(); };
+      root = $("#groot");
+    }
+    const ctx = { mode: Session.mode, me: Session.mode === "online" ? Net.pid : null, isHost: Session.mode === "local" || Net.isHost, dispatch: (a) => Session.dispatch(a) };
+    clearTimeout(autoT);
+    ctx.auto = (ts, action) => { if (!ctx.isHost) return; clearTimeout(autoT); autoT = setTimeout(() => { if (Session.state === st) Session.dispatch(action); }, Math.max(0, ts - Date.now())); };
+    const keepY = window.scrollY, samePhase = root.dataset.phase === st.phase, rk = st.phase + "|" + (st.r ?? st.round ?? "") + "|" + (st.i ?? "") + "|" + (st.turn ?? "") + "|" + (st.pi ?? "") + "|" + (st.bi ?? "");
+    const kept = {}, kkey = (el) => el.dataset.keep || el.id;
+    let focused = null;
+    if (root.dataset.rk === rk) root.querySelectorAll("input,textarea").forEach((el) => {
+      const k = kkey(el); if (!k) return;
+      kept[k] = el.type === "radio" || el.type === "checkbox" ? el.checked : el.value;
+      if (document.activeElement === el) focused = [k, el.selectionStart, el.selectionEnd];
+    });
+    g.render(root, st, ctx);
+    root.querySelectorAll("input,textarea").forEach((el) => {
+      const k = kkey(el); if (!k || !(k in kept)) return;
+      if (el.type === "radio" || el.type === "checkbox") el.checked = kept[k]; else if (kept[k] !== "") el.value = kept[k];
+      if (focused && focused[0] === k) { el.focus(); try { el.setSelectionRange(focused[1], focused[2]); } catch {} }
+    });
+    root.dataset.rk = rk;
+    root.dataset.phase = st.phase;
+    window.scrollTo(0, samePhase ? keepY : 0);
+    const over = g.isOver(st), bar = $(".endbar");
+    bar.hidden = !over;
+    if (over) {
+      if (!Session.awarded.has(st.uid)) {
+        Session.awarded.add(st.uid);
+        const P = Profile.c(st.chId); P.played++; Profile.d.games++;
+        Profile.addXP(30, `Menyelesaikan ${g.name}`); confetti();
+      }
+      bar.innerHTML = `${Session.mode === "local" || Net.isHost ? `<button class="btn big" id="again">🔁 Main lagi</button>` : ""}<button class="btn big ghost" id="back">${Session.mode === "online" ? "Kembali ke lobi" : "Kembali ke bab"}</button>`;
+      const again = $("#again");
+      if (again) again.onclick = () => { const s = Session.state; Session.start(Session.mode, s.gid, s.chId, s.players, s.opts || {}); };
+      $("#back").onclick = () => Session.exit();
+    }
+  }
+
+  /* ---------------- Jaringan online ----------------
+     Dua jalur dengan antarmuka sama:
+     - "server": server.js (SSE) bila tersedia.
+     - "p2p"   : WebRTC lewat PeerJS. Perangkat host menjadi "server" room, sehingga
+                 situs bisa di-hosting statis (mis. GitHub Pages) dan tetap bisa main online. */
+  const qs = new URLSearchParams(location.search);
+  const PEER_OPTS = (() => { const o = { debug: 0 }; const x = qs.get("peer"); if (x) { const [h, pt] = x.split(":"); Object.assign(o, { host: h, port: +pt || 9000, path: "/", secure: false }); } return o; })();
+  const rid = () => Math.random().toString(36).slice(2, 10);
+  const newCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  const cleanName = (n) => String(n || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 16) || "Pemain";
+  const Net = (window.Net = {
+    code: null, pid: null, token: null, isHost: false, players: [], es: null, available: null, mode: null,
+    peer: null, conn: null, conns: {}, room: null, chat: [], unread: 0,
+    async post(url, body) {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Gagal terhubung ke server");
+      return j;
+    },
+    async check() {
+      if (this.available) return true;
+      let srv = false;
+      if (/^https?:/.test(location.protocol) && !qs.get("p2p") && !/\.github\.io$/.test(location.hostname)) { try { const r = await fetch("api/ping", { cache: "no-store" }); srv = r.ok && !!(await r.json()).ok; } catch {} }
+      this.mode = srv ? "server" : window.Peer ? "p2p" : null;
+      this.available = !!this.mode; return this.available;
+    },
+    async create(name) {
+      if (this.mode === "server") { const j = await this.post("api/create", { name }); return this.attach({ ...j, mode: "server" }); }
+      const code = newCode(), pid = rid();
+      await this.p2pHost({ code, pid, token: rid(), name: cleanName(name), players: null, state: null });
+    },
+    async join(code, name) {
+      code = code.toUpperCase().trim();
+      if (this.mode === "server") { const j = await this.post("api/join", { code, name }); return this.attach({ ...j, mode: "server" }); }
+      const old = store.get("ipseru-net", 1);
+      await this.p2pJoin(code, cleanName(name), old && old.code === code ? old : null);
+    },
+    attach(j) {
+      Object.assign(this, { code: j.code, pid: j.pid, token: j.token, isHost: j.host, mode: j.mode || "server" });
+      store.set("ipseru-net", j, 1);
+      this.connect(); renderHeader();
+    },
+    connect() {
+      if (this.es) this.es.close();
+      this.es = new EventSource(`api/events?code=${this.code}&pid=${this.pid}&token=${this.token}`);
+      this.es.onmessage = (e) => this.handle(JSON.parse(e.data));
+      this.es.onerror = () => this.status("Koneksi terputus, mencoba ulang…");
+      this.es.onopen = () => this.status("");
+    },
+    status(t) { const s = $("#net-st"); if (s) s.textContent = t; },
+
+    /* ----- P2P: host ----- */
+    p2pHost(saved, tries = 0) {
+      return new Promise((ok, bad) => {
+        const peer = new Peer("ipseru-" + saved.code, PEER_OPTS);
+        let opened = false;
+        peer.on("open", () => {
+          opened = true; this.peer = peer; this.conns = {};
+          this.room = { code: saved.code, host: saved.pid, players: saved.players || [{ id: saved.pid, token: saved.token, name: saved.name }], state: saved.state || null, voice: {} };
+          Object.assign(this, { code: saved.code, pid: saved.pid, token: saved.token, isHost: true, mode: "p2p" });
+          this.saveHost(); this.hostLobby(); renderHeader(); ok();
+        });
+        peer.on("connection", (c) => {
+          c.on("data", (m) => this.hostRecv(c, m));
+          c.on("close", () => { for (const [id, x] of Object.entries(this.conns)) if (x === c) { delete this.conns[id]; delete this.room.voice[id]; } this.hostLobby(); });
+        });
+        peer.on("disconnected", () => { if (this.peer === peer) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
+        peer.on("error", (e) => {
+          if (!opened) {
+            try { peer.destroy(); } catch {}
+            if (e.type === "unavailable-id" && saved.players && tries < 8) return setTimeout(() => this.p2pHost(saved, tries + 1).then(ok, bad), 2500);
+            if (e.type === "unavailable-id" && !saved.players) { saved.code = newCode(); return this.p2pHost(saved, tries + 1).then(ok, bad); }
+            bad(new Error(e.type === "network" || e.type === "server-error" || e.type === "socket-error" ? "Tidak bisa menghubungi server penghubung. Periksa internet lalu coba lagi." : "Gagal membuat room (" + e.type + ")"));
+          }
+        });
+      });
+    },
+    saveHost() { const R = this.room; store.set("ipseru-net", { mode: "p2p", host: true, code: R.code, pid: this.pid, token: this.token, name: (R.players.find((p) => p.id === this.pid) || {}).name, players: R.players, state: R.state }, 1); },
+    hostLobby() {
+      const R = this.room; if (!R) return;
+      const m = { t: "lobby", host: R.host, players: R.players.map((p) => ({ id: p.id, name: p.name, online: p.id === R.host || !!this.conns[p.id], voice: !!R.voice[p.id] })) };
+      this.bcast(m); this.handle(m); this.saveHost();
+    },
+    bcast(m, except) { for (const [id, c] of Object.entries(this.conns)) if (id !== except && c.open) try { c.send(m); } catch {} },
+    hostRecv(c, m) {
+      const R = this.room; if (!R || !m) return;
+      if (m.t === "hello") {
+        let p = m.pid && R.players.find((x) => x.id === m.pid && x.token === m.token);
+        if (!p) {
+          if (R.players.length >= 12) { c.send({ t: "refused", reason: "Room sudah penuh" }); return setTimeout(() => c.close(), 500); }
+          let name = cleanName(m.name); while (R.players.some((x) => x.name.toLowerCase() === name.toLowerCase())) name = name.slice(0, 13) + Math.floor(Math.random() * 90 + 10);
+          p = { id: rid(), token: rid(), name }; R.players.push(p);
+        }
+        if (this.conns[p.id] && this.conns[p.id] !== c) try { this.conns[p.id].close(); } catch {}
+        this.conns[p.id] = c; c.pid = p.id;
+        c.send({ t: "welcome", code: R.code, pid: p.id, token: p.token, host: false });
+        this.hostLobby();
+        if (R.state) c.send({ t: "state", state: R.state });
+        return;
+      }
+      const from = c.pid; if (!from) return;
+      this.hostMsg(from, m);
+    },
+    hostMsg(from, m) {
+      const R = this.room, p = R.players.find((x) => x.id === from); if (!p) return;
+      if (m.t === "action") { if (from === R.host) return; this.handle({ t: "action", from, action: m.action }); }
+      else if (m.t === "state" && from === R.host) { R.state = m.state || null; this.bcast({ t: "state", state: R.state }); this.saveHost(); }
+      else if (m.t === "kick" && from === R.host && m.pid !== R.host) { const c = this.conns[m.pid]; if (c) { try { c.send({ t: "closed", reason: "Kamu dikeluarkan dari room oleh host." }); } catch {} setTimeout(() => c.close(), 300); } R.players = R.players.filter((x) => x.id !== m.pid); delete this.conns[m.pid]; delete R.voice[m.pid]; this.hostLobby(); }
+      else if (m.t === "leave") { if (from === R.host) { this.bcast({ t: "closed", reason: "Host menutup room." }); return; } R.players = R.players.filter((x) => x.id !== from); const c = this.conns[from]; delete this.conns[from]; delete R.voice[from]; if (c) setTimeout(() => c.close(), 300); this.hostLobby(); }
+      else if (m.t === "chat" || m.t === "react") { const out = { t: m.t, from, name: p.name, text: String(m.text || "").slice(0, 200), e: String(m.e || "").slice(0, 8) }; this.bcast(out); this.handle(out); }
+      else if (m.t === "voice") { if (m.on) R.voice[from] = 1; else delete R.voice[from]; this.hostLobby(); }
+    },
+
+    /* ----- P2P: tamu ----- */
+    p2pJoin(code, name, old, tries = 0) {
+      return new Promise((ok, bad) => {
+        const peer = this.peer && !this.peer.destroyed && !this.isHost ? this.peer : new Peer(PEER_OPTS);
+        let done = false;
+        const fail = (msg) => { if (done) return; done = true; bad(new Error(msg)); };
+        const go = () => {
+          const c = peer.connect("ipseru-" + code, { reliable: true });
+          const to = setTimeout(() => fail("Room tidak merespons. Pastikan kode benar dan host masih membuka room."), 15000);
+          c.on("open", () => c.send({ t: "hello", name, pid: old && old.pid, token: old && old.token }));
+          c.on("data", (m) => {
+            if (m.t === "welcome") { clearTimeout(to); done = true; this.conn = c; Object.assign(this, { code, pid: m.pid, token: m.token, isHost: false, mode: "p2p" }); store.set("ipseru-net", { mode: "p2p", host: false, code, pid: m.pid, token: m.token, name }, 1); this.status(""); renderHeader(); ok(); }
+            else if (m.t === "refused") { clearTimeout(to); fail(m.reason); }
+            else this.handle(m);
+          });
+          c.on("close", () => { if (this.conn === c && this.code === code) { this.conn = null; this.status("Koneksi ke host terputus, menyambung ulang…"); setTimeout(() => this.reconnect(code, name), 2000); } });
+        };
+        peer.on("error", (e) => { if (e.type === "peer-unavailable") fail("Kode room tidak ditemukan atau host sedang offline."); else if (!done) fail("Gagal terhubung (" + e.type + ")"); else if (this.code === code) setTimeout(() => this.reconnect(code, name), 3000); });
+        this.peer = peer;
+        if (peer.open) go(); else peer.on("open", go);
+      });
+    },
+    reconnecting: false,
+    async reconnect(code, name) {
+      if (this.reconnecting || this.code !== code || this.isHost) return;
+      this.reconnecting = true;
+      for (let i = 0; i < 20 && this.code === code && !this.conn; i++) {
+        try { await this.p2pJoin(code, name, { pid: this.pid, token: this.token }); this.status(""); toast("🔌 Tersambung kembali"); break; } catch { await new Promise((r) => setTimeout(r, 3000)); }
+      }
+      this.reconnecting = false;
+    },
+
+    handle(m) {
+      if (m.t === "lobby") { this.players = m.players; this.isHost = m.host === this.pid; if (location.hash.startsWith("#/online")) lobby(); renderHeader(); Social.sync(); }
+      else if (m.t === "state") { if (this.isHost && Session.state && m.state && Session.state.uid === m.state.uid) return; Session.remote(m.state); }
+      else if (m.t === "action" && this.isHost) Session.apply(m.action, m.from);
+      else if (m.t === "closed") { toast(m.reason || "Room ditutup."); this.leave(true); }
+      else if (m.t === "chat") Social.chatIn(m);
+      else if (m.t === "react") Social.reactIn(m);
+    },
+    send(msg) {
+      if (this.mode === "p2p") {
+        if (this.isHost) return Promise.resolve(this.hostMsg(this.pid, msg));
+        if (this.conn && this.conn.open) { try { this.conn.send(msg); } catch (e) { toast("⚠️ Gagal mengirim"); } }
+        else toast("⚠️ Belum tersambung ke host");
+        return Promise.resolve();
+      }
+      return this.post("api/send", { code: this.code, pid: this.pid, token: this.token, msg }).catch((e) => toast("⚠️ " + e.message));
+    },
+    leave(silent) {
+      if (!silent && this.code) this.send({ t: "leave" });
+      Voice.stop(true);
+      if (this.es) this.es.close();
+      const pr = this.peer; setTimeout(() => { try { pr && pr.destroy(); } catch {} }, 600);
+      Object.assign(this, { code: null, pid: null, token: null, isHost: false, players: [], es: null, peer: null, conn: null, conns: {}, room: null, chat: [], unread: 0 });
+      store.del("ipseru-net", 1);
+      if (Session.mode === "online") { Session.state = null; Session.mode = null; }
+      renderHeader(); Social.sync(); nav("#/online");
+    }
+  });
+
+  /* ---------------- 🎙️ Voice call (WebRTC mesh) ---------------- */
+  const Voice = (window.Voice = {
+    on: false, muted: false, stream: null, peer: null, calls: {}, audio: {}, ctx: null, lv: {},
+    vid: (pid) => `ipsv-${Net.code}-${pid}`,
+    async start() {
+      if (this.on || !Net.code) return;
+      if (!window.Peer) return toast("Voice call tidak tersedia di perangkat ini");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("🎙️ Browser tidak mengizinkan mikrofon (butuh HTTPS)");
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+      catch (e) { return toast("🎙️ Izin mikrofon ditolak"); }
+      this.on = true; this.muted = false;
+      try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume && this.ctx.resume(); } catch {}
+      this.meter(Net.pid, this.stream);
+      const peer = (this.peer = new Peer(this.vid(Net.pid), PEER_OPTS));
+      peer.on("open", () => { Net.send({ t: "voice", on: true }); this.connectAll(); });
+      peer.on("call", (call) => { if (!this.on) return call.close(); const other = call.peer.split("-").pop(); if (this.calls[other] && this.calls[other].open && Net.pid < other) return call.close(); this.bind(other, call); call.answer(this.stream); });
+      peer.on("error", (e) => { if (e.type === "unavailable-id") { try { peer.destroy(); } catch {} this.on = false; setTimeout(() => this.start(), 3000); } else if (e.type !== "peer-unavailable") console.warn("voice", e.type); });
+      Social.sync();
+    },
+    connectAll() {
+      if (!this.on || !this.peer || !this.peer.open) return;
+      for (const p of Net.players) if (p.id !== Net.pid && p.voice && !this.calls[p.id]) { const call = this.peer.call(this.vid(p.id), this.stream); if (call) this.bind(p.id, call); }
+      for (const id of Object.keys(this.calls)) if (!Net.players.some((p) => p.id === id && p.voice)) { try { this.calls[id].close(); } catch {} this.drop(id); }
+    },
+    bind(id, call) {
+      if (this.calls[id] && this.calls[id] !== call) try { this.calls[id].close(); } catch {}
+      this.calls[id] = call;
+      call.on("stream", (s) => {
+        let a = this.audio[id]; if (!a) { a = this.audio[id] = document.createElement("audio"); a.autoplay = true; a.playsInline = true; document.body.appendChild(a); }
+        a.srcObject = s; a.play().catch(() => toast("🔈 Ketuk layar untuk mengaktifkan suara"));
+        this.meter(id, s); Social.sync();
+      });
+      call.on("close", () => { if (this.calls[id] === call) this.drop(id); });
+      call.on("error", () => { if (this.calls[id] === call) this.drop(id); });
+    },
+    drop(id) { delete this.calls[id]; if (this.audio[id]) { this.audio[id].srcObject = null; this.audio[id].remove(); delete this.audio[id]; } delete this.lv[id]; Social.sync(); },
+    meter(id, s) {
+      if (!this.ctx) return;
+      try {
+        const src = this.ctx.createMediaStreamSource(s), an = this.ctx.createAnalyser(); an.fftSize = 256; src.connect(an);
+        const buf = new Uint8Array(an.frequencyBinCount);
+        this.lv[id] = () => { an.getByteFrequencyData(buf); let t = 0; for (const v of buf) t += v; return t / buf.length; };
+      } catch {}
+    },
+    toggleMute() { if (!this.stream) return; this.muted = !this.muted; this.stream.getAudioTracks().forEach((t) => (t.enabled = !this.muted)); Social.sync(); },
+    stop(silent) {
+      if (!this.on) return;
+      this.on = false;
+      Object.keys(this.calls).forEach((id) => { try { this.calls[id].close(); } catch {} this.drop(id); });
+      if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
+      this.stream = null; this.lv = {};
+      try { this.peer && this.peer.destroy(); } catch {}
+      this.peer = null;
+      if (!silent && Net.code) Net.send({ t: "voice", on: false });
+      Social.sync();
+    }
+  });
+  setInterval(() => {
+    if (!Voice.on) return;
+    document.querySelectorAll("[data-vp]").forEach((el) => { const f = Voice.lv[el.dataset.vp]; el.classList.toggle("talk", !!f && f() > 18 && !(el.dataset.vp === Net.pid && Voice.muted)); });
+  }, 150);
+
+  /* ---------------- 💬 Dok sosial: voice, chat, reaksi ---------------- */
+  const REACTS = ["👏", "😂", "🔥", "😮", "❤️", "👍", "🤔", "🎉"];
+  const Social = (window.Social = {
+    open: false,
+    sync() {
+      let d = $("#social");
+      if (!Net.code) { if (d) d.remove(); return; }
+      if (!d) { d = document.createElement("div"); d.id = "social"; document.body.appendChild(d); d.onclick = (e) => this.click(e); }
+      if (Voice.on) Voice.connectAll();
+      const vp = Net.players.filter((p) => p.voice);
+      d.className = "social" + (this.open ? " open" : "");
+      d.innerHTML = `<div class="so-panel">${this.open ? `<div class="so-head"><b>💬 Obrolan Room ${esc(Net.code)}</b><button class="so-x" data-so="close">✕</button></div><div class="so-log" id="so-log">${Net.chat.map((m) => `<div class="so-m ${m.from === Net.pid ? "me" : ""}"><b>${esc(m.name)}</b> ${esc(m.text)}</div>`).join("") || `<p class="muted small">Belum ada pesan. Sapa temanmu!</p>`}</div><form class="so-form" id="so-form"><input id="so-in" maxlength="200" placeholder="Tulis pesan…" autocomplete="off"><button class="btn sm">Kirim</button></form>` : ""}</div>
+      <div class="so-react">${REACTS.map((e) => `<button data-re="${e}">${e}</button>`).join("")}</div>
+      <div class="so-bar">${vp.length ? `<div class="so-voice">${vp.map((p) => `<span class="so-vp" data-vp="${p.id}" title="${esc(p.name)}">${U.av({ name: p.name, c: Net.players.indexOf(p) })}</span>`).join("")}</div>` : ""}
+        ${Voice.on ? `<button class="so-b ${Voice.muted ? "off" : "on"}" data-so="mute" title="Bisukan">${Voice.muted ? "🔇" : "🎙️"}</button><button class="so-b end" data-so="hang" title="Keluar dari suara">📞</button>` : `<button class="so-b" data-so="voice" title="Gabung voice call">🎧 <span>Gabung suara</span></button>`}
+        <button class="so-b" data-so="chat" title="Obrolan">💬${Net.unread ? `<i class="so-n">${Net.unread}</i>` : ""}</button></div>`;
+      const f = $("#so-form");
+      if (f) { f.onsubmit = (e) => { e.preventDefault(); const i = $("#so-in"), t = i.value.trim(); if (t) { Net.send({ t: "chat", text: t }); i.value = ""; } i.focus(); }; const lg = $("#so-log"); lg.scrollTop = lg.scrollHeight; }
+    },
+    click(e) {
+      const b = e.target.closest("[data-so],[data-re]"); if (!b) return;
+      if (b.dataset.re) return Net.send({ t: "react", e: b.dataset.re });
+      const a = b.dataset.so;
+      if (a === "voice") Voice.start();
+      else if (a === "mute") Voice.toggleMute();
+      else if (a === "hang") Voice.stop();
+      else if (a === "chat") { this.open = !this.open; Net.unread = 0; this.sync(); if (this.open) setTimeout(() => { const i = $("#so-in"); if (i) i.focus(); }, 50); }
+      else if (a === "close") { this.open = false; this.sync(); }
+    },
+    chatIn(m) {
+      Net.chat.push(m); Net.chat = Net.chat.slice(-60);
+      if (!this.open && m.from !== Net.pid) { Net.unread++; toast(`💬 ${m.name}: ${m.text}`); }
+      const keep = $("#so-in") && $("#so-in").value, foc = document.activeElement && document.activeElement.id === "so-in";
+      this.sync(); if (keep) $("#so-in").value = keep; if (foc) $("#so-in").focus();
+    },
+    reactIn(m) {
+      const el = document.createElement("div"); el.className = "float-re";
+      el.innerHTML = `<span>${esc(m.e)}</span><small>${esc(m.name)}</small>`;
+      el.style.left = 10 + Math.random() * 75 + "vw";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 3200);
+    }
+  });
+
+  /* ---------------- Lobi online ---------------- */
+  let pendingJoin = null;
+  let lobbyPref = { gid: "piramida", chId: "stratifikasi", opts: {} };
+  async function lobby(gid, chId) {
+    if (gid) lobbyPref = { gid, chId, opts: {} };
+    if (Net.available === null) { app.innerHTML = `<div class="card center">${'<span class="dots"><i></i><i></i><i></i></span>'} Menyiapkan koneksi online…</div>`; await Net.check(); }
+    if (!Net.available) {
+      app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="card"><h2>🌐 Mode Online tidak tersedia</h2><p>Browser ini tidak mendukung koneksi langsung antarperangkat (WebRTC). Coba buka dengan Chrome, Edge, Firefox, atau Safari versi terbaru. Mode <b>Satu Perangkat</b> dan latihan solo tetap bisa dipakai.</p><a class="btn" href="#/">Kembali</a></div>`;
+      return;
+    }
+    if (!Net.code) {
+      const nm = Profile.d.name || "";
+      app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="online-grid">
+        <div class="card"><h2>🏠 Buat Room</h2><p class="muted">Kamu menjadi host: memilih materi & game, lalu membagikan kode room ke teman.</p><input id="cn" placeholder="Namamu" maxlength="16" value="${esc(nm)}"><button class="btn big" id="cr">Buat Room</button></div>
+        <div class="card"><h2>🚪 Gabung Room</h2><p class="muted">Masukkan kode 5 huruf dari host.</p><input id="jc" placeholder="KODE" maxlength="5" class="code-in" value="${esc(pendingJoin || "")}"><input id="jn" placeholder="Namamu" maxlength="16" value="${esc(nm)}"><button class="btn big" id="jb">Gabung</button></div></div>`;
+      const busy = (b, on) => { b.disabled = on; b.dataset.l = b.dataset.l || b.textContent; b.textContent = on ? "Menghubungkan…" : b.dataset.l; };
+      const saveName = (n) => { if (!Profile.d.name) { Profile.d.name = n; Profile.save(); } };
+      $("#cr").onclick = async (e) => { const n = $("#cn").value.trim(); if (!n) return toast("Isi namamu dulu"); busy(e.target, true); try { saveName(n); await Net.create(n); } catch (er) { toast("⚠️ " + er.message); busy(e.target, false); } };
+      $("#jb").onclick = async (e) => { const n = $("#jn").value.trim(), c = $("#jc").value.trim(); if (!n || c.length < 5) return toast("Isi kode & nama"); busy(e.target, true); try { saveName(n); await Net.join(c, n); pendingJoin = null; } catch (er) { toast("⚠️ " + er.message); busy(e.target, false); } };
+      if (pendingJoin) setTimeout(() => $("#jn").focus(), 50);
+      return;
+    }
+    if (Session.state && Session.mode === "online") return nav("#/play");
+    const lch = getCh(lobbyPref.chId) || CONTENT.chapters[0];
+    if (!Games.get(lobbyPref.gid) || !avail(Games.get(lobbyPref.gid), lch)) { lobbyPref.gid = (gamesFor(lch).find((x) => x.id === lch.khas) || gamesFor(lch)[0]).id; lobbyPref.opts = {}; }
+    const g = Games.get(lobbyPref.gid), n = Net.players.length;
+    const url = location.href.split("#")[0], jl = url.split("?")[0] + (qs.get("peer") ? "?peer=" + qs.get("peer") : "") + "#/join/" + Net.code;
+    app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div>
+    <div class="card lobby"><div class="room-code"><small>Kode Room</small><b>${Net.code}</b><span class="muted">Bagikan tautan ini ke teman (bisa dari HP mana pun):</span><div class="share"><input readonly value="${esc(jl)}" id="jl"><button class="btn sm" id="shr">${navigator.share ? "📤 Bagikan" : "📋 Salin"}</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Ayo main IPSeru! Masuk room " + Net.code + ": " + jl)}">WhatsApp</a></div></div><div id="net-st" class="muted"></div><p class="muted small">🎧 Ketuk <b>Gabung suara</b> di pojok kanan bawah untuk voice call, 💬 untuk obrolan, dan emoji untuk reaksi.</p>
+      <h3>👥 Pemain (${n})</h3><div class="lobby-pl">${Net.players.map((p, i) => `<span class="chip ${p.online ? "" : "off"}">${U.av({ name: p.name, c: i })}<b>${esc(p.name)}</b>${p.id === Net.pid ? " (kamu)" : ""}${i === 0 ? " 👑" : ""}${Net.isHost && p.id !== Net.pid ? `<button class="x" data-kick="${p.id}" title="Keluarkan">✕</button>` : ""}</span>`).join("")}</div>
+      ${Net.isHost ? `<div class="host-cfg"><label class="fld"><span>Materi</span><select id="lc">${CONTENT.subjects.map((s) => `<optgroup label="${s.icon} ${esc(s.name)}">${CONTENT.chapters.filter((x) => x.subject === s.id).map((x) => `<option value="${x.id}" ${x.id === lobbyPref.chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+        <label class="fld"><span>Game</span><select id="lg">${gamesFor(lch).map((x) => `<option value="${x.id}" ${x.id === g.id ? "selected" : ""}>${x.id === lch.khas ? "⭐ " : ""}${x.icon} ${x.name} (${x.min}–${x.max})</option>`).join("")}</select></label><div id="lo">${optsHTML(g, lobbyPref.chId, lobbyPref.opts)}</div>
+        ${n < g.min ? `<p class="warn">Butuh minimal ${g.min} pemain (sekarang ${n}).</p>` : n > g.max ? `<p class="warn">Maksimal ${g.max} pemain.</p>` : ""}
+        <button class="btn big" id="ls" ${n < g.min || n > g.max ? "disabled" : ""}>🚀 Mulai untuk semua</button></div>` : `<div class="wait big"><span class="dots"><i></i><i></i><i></i></span> Menunggu host memilih game dan memulai…</div>`}
+      <button class="btn ghost sm" id="lv">Keluar room</button></div>`;
+    $("#lv").onclick = () => Net.leave();
+    $("#shr").onclick = async () => { const t = $("#jl").value; if (navigator.share) { try { await navigator.share({ title: "IPSeru!", text: `Ayo main IPSeru! Kode room ${Net.code}`, url: t }); } catch {} } else { try { await navigator.clipboard.writeText(t); toast("📋 Tautan disalin"); } catch { $("#jl").select(); document.execCommand("copy"); toast("📋 Tautan disalin"); } } };
+    app.querySelectorAll("[data-kick]").forEach((b) => (b.onclick = () => Net.send({ t: "kick", pid: b.dataset.kick })));
+    if (Net.isHost) {
+      const keep = () => (lobbyPref = { gid: $("#lg").value, chId: $("#lc").value, opts: readOpts(app) });
+      $("#lg").onchange = () => { keep(); lobbyPref.opts = {}; lobby(); };
+      $("#lc").onchange = () => { keep(); const c = getCh(lobbyPref.chId), k = c && Games.get(c.khas); if (k && avail(k, c)) lobbyPref.gid = k.id; lobbyPref.opts = {}; lobby(); };
+      app.querySelectorAll("[data-opt]").forEach((el) => (el.onchange = keep));
+      $("#ls").onclick = () => {
+        keep();
+        const players = Net.players.map((p, i) => ({ id: p.id, name: p.name, c: i }));
+        Session.start("online", lobbyPref.gid, lobbyPref.chId, players, lobbyPref.opts);
+      };
+    }
+  }
+
+  /* ---------------- Profil ---------------- */
+  function profile() {
+    const lv = Profile.level(), d = Profile.d;
+    const total = CONTENT.chapters.reduce((s, c) => s + Profile.stars(c.id), 0);
+    app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="card prof"><div class="prof-av">${U.av({ name: d.name || "?", c: 4 }, 1)}</div><input id="pn" value="${esc(d.name)}" placeholder="Namamu" maxlength="20"><div class="prof-title">Level ${lv} · ${TITLES[Math.min(lv - 1, TITLES.length - 1)]}</div><div class="stats"><div class="stat"><span>Total XP</span><b>${d.xp}</b></div><div class="stat"><span>Bintang</span><b>⭐ ${total}/${CONTENT.chapters.length * 3}</b></div><div class="stat"><span>Game selesai</span><b>${d.games}</b></div></div>
+    <h3>Penguasaan Bab</h3><table class="tbl"><tr><th>Bab</th><th>Materi</th><th>Kuis</th><th>Sortir</th><th>Otak</th><th>Main</th><th>Bintang</th></tr>${CONTENT.chapters.map((c) => { const p = Profile.c(c.id); return `<tr><td><a href="#/bab/${c.id}">${c.icon} ${esc(c.title)}</a></td><td>${p.read.length}/${c.cards.length}</td><td>${p.quiz}%</td><td>${p.sort}%</td><td>${Object.keys(p.mg).length}</td><td>${p.played}</td><td>${"★".repeat(Profile.stars(c.id))}${"☆".repeat(3 - Profile.stars(c.id))}</td></tr>`; }).join("")}</table>
+    <p class="muted small">⭐ Bintang 1: semua kartu materi dipahami · ⭐ Bintang 2: kuis ≥ 70% · ⭐ Bintang 3: menyelesaikan game multipemain atau sortir ≥ 80%.</p><button class="btn ghost sm" id="reset">Reset progres</button></div>`;
+    $("#pn").onchange = (e) => { d.name = e.target.value.trim(); Profile.save(); };
+    $("#reset").onclick = async () => { if (await U.ask("Hapus semua XP dan progres di perangkat ini?", "Hapus")) { Profile.d = { name: d.name, xp: 0, ch: {}, games: 0 }; Profile.save(); profile(); } };
+  }
+
+  route(/^\/bab\/(\w+)\/materi$/, (id) => chapter(id, "materi"));
+  route(/^\/bab\/(\w+)\/otak$/, (id) => chapter(id, "otak"));
+  route(/^\/bab\/(\w+)$/, (id) => chapter(id));
+  route(/^\/kuis\/(\w+)$/, quiz);
+  route(/^\/sortir\/(\w+)$/, sortir);
+  route(/^\/setup\/(\w+)\/(\w+)$/, setup);
+  route(/^\/online\/(\w+)\/(\w+)$/, (g, c) => lobby(g, c));
+  route(/^\/online$/, () => lobby());
+  route(/^\/join\/(\w+)$/, (c) => { pendingJoin = c.toUpperCase(); if (Net.code === pendingJoin) pendingJoin = null; nav("#/online"); });
+  route(/^\/play$/, play);
+  route(/^\/profil$/, profile);
+  route(/^\/$/, home);
+
+  /* ---------------- Mulai ---------------- */
+  const savedNet = store.get("ipseru-net", 1);
+  renderHeader();
+  if (savedNet) {
+    Net.check().then(async (ok) => {
+      if (!ok) return;
+      try {
+        if (savedNet.mode === "p2p" && savedNet.host) { await Net.p2pHost(savedNet); if (savedNet.state) Session.remote(savedNet.state); }
+        else if (savedNet.mode === "p2p") await Net.p2pJoin(savedNet.code, savedNet.name, savedNet);
+        else if (Net.mode === "server") Net.attach(savedNet);
+      } catch (e) { store.del("ipseru-net", 1); toast("⚠️ Room sebelumnya tidak dapat dipulihkan"); }
+    });
+  }
+  go();
+})();

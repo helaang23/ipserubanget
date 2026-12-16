@@ -1,68 +1,47 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#111827">
-    <meta name="description" content="Belajar IPS, PPKn, dan Sejarah lewat kuis singkat yang bisa dimainkan offline.">
-    <title>IPSeru! — Belajar jadi permainan</title>
-    <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="icon" href="./icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="./style.css">
-  </head>
-  <body>
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="IPSeru beranda"><span class="brand-mark">I</span> IPSeru<span class="brand-bang">!</span></a>
-      <div class="top-actions">
-        <span class="offline-pill"><span></span> Siap offline</span>
-        <button id="install-button" class="install-button" hidden>Pasang aplikasi</button>
-      </div>
-    </header>
-
-    <main>
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">BELAJAR TANPA BOSAN</p>
-          <h1>Ilmu sosial,<br><span>dibikin seru.</span></h1>
-          <p class="hero-description">Pilih topik, jawab kuis singkat, dan kumpulkan poin. Progres tersimpan di perangkatmu — internet tidak diperlukan.</p>
-          <a class="primary-button" href="#materi">Mulai belajar <span aria-hidden="true">↓</span></a>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-card art-card-back">?</div>
-          <div class="art-card art-card-front"><span>✦</span><strong>+XP</strong><small>Belajar sedikit,<br>paham banyak.</small></div>
-          <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">✦</span>
-        </div>
-      </section>
-
-      <section class="progress-row" aria-label="Progres belajar">
-        <div class="progress-card"><span class="metric-icon purple">✦</span><div><strong id="xp-count">0 XP</strong><small>Total poin</small></div></div>
-        <div class="progress-card"><span class="metric-icon yellow">⚡</span><div><strong id="quiz-count">0</strong><small>Kuis selesai</small></div></div>
-        <div class="progress-card"><span class="metric-icon green">◉</span><div><strong id="lesson-count">0</strong><small>Topik dipelajari</small></div></div>
-      </section>
-
-      <section id="materi" class="content-section">
-        <div class="section-heading">
-          <div><p class="eyebrow">PILIH PETUALANGANMU</p><h2>Mulai dari mana?</h2></div>
-          <label class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Cari topik..." aria-label="Cari topik"></label>
-        </div>
-        <div class="filters" role="group" aria-label="Filter mata pelajaran">
-          <button class="filter-chip active" data-filter="Semua">Semua</button>
-          <button class="filter-chip" data-filter="Sosiologi">Sosiologi</button>
-          <button class="filter-chip" data-filter="Geografi">Geografi</button>
-          <button class="filter-chip" data-filter="Ekonomi">Ekonomi</button>
-          <button class="filter-chip" data-filter="PPKn">PPKn</button>
-          <button class="filter-chip" data-filter="Sejarah">Sejarah</button>
-        </div>
-        <div id="topic-grid" class="topic-grid"></div>
-        <p id="empty-state" class="empty-state" hidden>Topik belum ditemukan. Coba kata kunci lain.</p>
-      </section>
-      <p class="footer-note">IPSeru! · Belajar kapan saja, bahkan tanpa koneksi internet.</p>
-    </main>
-
-    <dialog id="quiz-dialog" class="quiz-dialog">
-      <form method="dialog"><button class="close-button" aria-label="Tutup">×</button></form>
-      <div id="quiz-content"></div>
-    </dialog>
-    <script src="./app.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <title>IPSeru! — Belajar IPS Lewat Game</title>
+  <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 75 bab lengkap Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah (termasuk sejarah peradaban Islam: dakwah Nabi, Khulafaur Rasyidin, Umayyah, Andalusia, Abbasiyah, Usmani-Safawi-Mughal, pembaruan Islam, masuknya Islam ke Nusantara, Wali Songo, kerajaan Islam Nusantara, ormas Islam modern). Setiap bab punya game khas, glosarium istilah, dan 15 mini game Asah Otak: pencocokan, menara istilah, rangkai huruf, lengkapi definisi, detektif istilah, analogi, deret angka, ingat urutan, cari kata, tes Stroop. Main bersama di satu perangkat atau online.">
+  <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah SMA lewat game: 75 bab, game khas tiap bab, quest aksi, glosarium, dan mini game hafalan istilah, logika, ingatan, serta ketelitian. Bisa dimainkan bersama di satu perangkat atau online.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔺</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hdr">
+    <a href="#/" class="logo"><span class="logo-i">🔺</span><span>IPS<em>eru!</em></span></a>
+    <nav><a href="#/">Bab</a><a href="#/online">Main Online</a></nav>
+    <div id="hdr-online"></div>
+    <div id="hdr-prof"></div>
+  </header>
+  <main id="app"></main>
+  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.</footer>
+  <script src="js/content.js"></script>
+  <script src="js/content-pkn.js"></script>
+  <script src="js/content-sejarah.js"></script>
+  <script src="js/content-khas.js"></script>
+  <script src="js/content-sos2.js"></script>
+  <script src="js/content-geo2.js"></script>
+  <script src="js/content-eko2.js"></script>
+  <script src="js/content-pkn2.js"></script>
+  <script src="js/content-sej2.js"></script>
+  <script src="js/content-islam.js"></script>
+  <script src="js/content-seru.js"></script>
+  <script src="js/content-glos.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/games-party.js"></script>
+  <script src="js/games-khas.js"></script>
+  <script src="js/games-otak.js"></script>
+  <script src="js/games-seru.js"></script>
+  <script src="js/vendor/peerjs.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
+</body>
 </html>
