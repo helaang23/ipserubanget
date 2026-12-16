@@ -40,6 +40,7 @@ Setiap bab berisi kartu materi, glosarium istilah, kuis bertingkat dengan pembah
 
 ## Mode solo melawan bot & LCC
 
+- Dari beranda, gunakan panel **Mode Offline · Bisa Main Sendiri**; tombol **🤖 Lawan Bot** dan **🏆 LCC** juga tersedia di navigasi atas.
 - **🤖 Tanding Bot**: tujuh soal dari seluruh bab, dengan pilihan Santai, Seimbang, Tantangan, atau Adaptif. Pada mode Adaptif, peluang bot menjawab benar meningkat atau menurun mengikuti jawaban pemain.
 - **🏆 Lomba Cerdas Cermat (LCC)**: sembilan soal melawan dua tim bot dalam babak wajib, lemparan, dan rebutan. Kesulitan bot dapat diatur; mode ini berjalan offline.
 

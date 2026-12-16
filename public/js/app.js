@@ -77,6 +77,13 @@
   function home() {
     const name = Profile.d.name;
     app.innerHTML = `
+    <section class="solo-hub" aria-labelledby="solo-hub-title">
+      <div class="solo-hub-heading"><span class="solo-hub-icon">🎮</span><div><span class="solo-hub-kicker">MODE OFFLINE · BISA MAIN SENDIRI</span><h2 id="solo-hub-title">Pilih permainanmu</h2><p>Bisa dimainkan tanpa internet, kapan saja.</p></div></div>
+      <div class="solo-hub-grid">
+        <article class="solo-hub-card"><div class="solo-hub-card-icon">🤖</div><div><span class="solo-hub-kicker">7 SOAL · PILIH KESULITAN</span><h3>Lawan Bot</h3><p>Tanding satu lawan satu. Atur bot ke Santai, Seimbang, Tantangan, atau Adaptif.</p><a class="btn" href="#/bot">Mulai Lawan Bot →</a></div></article>
+        <article class="solo-hub-card"><div class="solo-hub-card-icon">🏆</div><div><span class="solo-hub-kicker">9 SOAL · 2 TIM BOT</span><h3>Lomba Cerdas Cermat</h3><p>Main LCC dalam babak wajib, lemparan, dan rebutan. Kesulitan bot bisa diatur.</p><a class="btn ghost" href="#/lcc">Mulai LCC →</a></div></article>
+      </div>
+    </section>
     <section class="hero">
       <div class="hero-txt">
         <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
