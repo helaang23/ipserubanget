@@ -23,7 +23,7 @@ Mode room multipemain dari server lama belum tersedia pada versi ini. Konten kui
 
 ## Publikasi
 
-Workflow `.github/workflows/publish.yml` menerbitkan website melalui GitHub Pages dan membangun APK debug Android setiap ada perubahan di branch `main`.
+Workflow `.github/workflows/publish.yml` menerbitkan website melalui GitHub Pages dan membangun APK debug Android setiap ada perubahan di branch `main`. Untuk pertama kali, pemilik repository perlu membuka **Settings → Pages** lalu memilih **GitHub Actions** pada bagian *Build and deployment*. Token sesi ini tidak memiliki izin untuk mengubah pengaturan Pages tersebut.
 
 - Website: `https://helaang23.github.io/ipserubanget/`
 - APK: unduh `IPSeru.apk` dari [rilis terbaru](https://github.com/helaang23/ipserubanget/releases/tag/latest).
