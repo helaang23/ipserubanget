@@ -24,6 +24,13 @@
     addXP(n, why) { if (!n) return; this.d.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
     stars(id) { const c = this.c(id), chp = getCh(id); return (c.read.length >= chp.cards.length ? 1 : 0) + (c.quiz >= 70 ? 1 : 0) + (c.played > 0 || c.sort >= 80 || Object.keys(c.mg).length >= 3 ? 1 : 0); }
   };
+  window.addEventListener("ipseru:solo-game-finished", (event) => {
+    const result = event.detail || {};
+    if (!Number.isInteger(result.xp) || result.xp < 0) return console.error("Hasil game solo tidak valid.");
+    Profile.d.games++;
+    Profile.addXP(result.xp, `Menyelesaikan ${result.label || "game solo"}`);
+    Profile.save();
+  });
   const TITLES = ["Pengamat Pemula", "Penjelajah Sosial", "Analis Muda", "Peneliti Lapangan", "Pakar IPS", "Begawan IPS"];
   function toast(msg) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
@@ -73,8 +80,8 @@
     <section class="hero">
       <div class="hero-txt">
         <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
-        <p>Sosiologi, Geografi, Ekonomi, PPKn, dan Sejarah. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah di peta kekhalifahan, ⚡ kuis kilat live, 🔎 tebak negara dari sistem pemerintahannya, roleplay kasta, sidang juri, pemilu, escape room Proklamasi, dan banyak lagi. Plus 🧠 <b>Asah Otak</b>: ${window.MG ? MG.list.length : ""} mini game hafalan dan logika. Main online dari HP mana pun lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
-        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a></div>
+        <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah, ⚡ kuis kilat live, 🔎 tebak sistem pemerintahan, serta materi ideologi dunia. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
+        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/bot">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
         ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
       </div>
       <div class="hero-art">${U.pyramidHTML(["Kamu", "Ani", "Budi", "Citra", "Dodi", "Eka"].map((n, i) => ({ p: { name: i === 0 && name ? name : n, c: i }, pts: [30, 24, 22, 15, 14, 12][i] })))}</div>
@@ -119,7 +126,7 @@
     tab = tab || "main";
     app.innerHTML = `
     <div class="crumb"><a href="#/">Beranda</a> › ${s.icon} ${s.name}</div>
-    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}% · 🧩 sortir terbaik ${P.sort}% · 🎮 ${P.played}× main</div></div></section>
+    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}%${c.sort ? ` · 🧩 sortir terbaik ${P.sort}%` : ""} · 🎮 ${P.played}× main</div></div></section>
     <div class="tabs"><a class="${tab === "main" ? "on" : ""}" href="#/bab/${id}">🎮 Main</a><a class="${tab === "materi" ? "on" : ""}" href="#/bab/${id}/materi">📖 Materi</a>${window.MG ? `<a class="${tab === "otak" ? "on" : ""}" href="#/bab/${id}/otak">🧠 Asah Otak</a>` : ""}</div>
     <div id="tabc"></div>`;
     const tc = $("#tabc");
@@ -146,7 +153,7 @@
         <div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${g.id}/${id}">🌐 Online</a></div></div>`;
       tc.innerHTML = `${khas ? `<div class="khas-wrap">${gcard(khas, 1)}</div>` : ""}<h3 class="sec">👥 Game Multipemain Lainnya</h3><div class="game-grid">${gs.filter((g) => g !== khas).map((g) => gcard(g)).join("")}</div>
         <h3 class="sec">🙋 Latihan Solo</h3><div class="game-grid">
-        <div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>
+        ${c.sort ? `<div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>` : ""}
         ${window.MG ? `<div class="game-card"><div class="gc-ic">🧠</div><h3>Asah Otak</h3><div class="gc-pl">1 pemain · ${MG.for(c).length} mini game</div><p>Hafalan istilah (pencocokan, menara istilah, rangkai huruf, lengkapi definisi, detektif istilah) plus logika, ingatan, dan ketelitian.</p><div class="gc-btns"><a class="btn" href="#/bab/${id}/otak">Buka</a></div></div>` : ""}
         <div class="game-card"><div class="gc-ic">📝</div><h3>Kuis Latihan</h3><div class="gc-pl">1 pemain · ${c.quiz.length} soal</div><p>Soal bertingkat (mudah–sulit) lengkap dengan pembahasan. Raih minimal 70% untuk bintang penguasaan.</p><div class="gc-btns"><a class="btn" href="#/kuis/${id}">Mainkan</a></div></div>
         </div>`;
@@ -700,6 +707,8 @@
   route(/^\/online$/, () => lobby());
   route(/^\/join\/(\w+)$/, (c) => { pendingJoin = c.toUpperCase(); if (Net.code === pendingJoin) pendingJoin = null; nav("#/online"); });
   route(/^\/play$/, play);
+  route(/^\/bot$/, () => SoloGames.start("bot"));
+  route(/^\/lcc$/, () => SoloGames.start("lcc"));
   route(/^\/profil$/, profile);
   route(/^\/$/, home);
 

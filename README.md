@@ -1,10 +1,10 @@
-# 🔺 IPSeru! — Belajar IPS, PPKn & Sejarah SMA Lewat Game
+# 🔺 IPSeru! — Belajar IPS, PPKn, Sejarah & Ideologi SMA Lewat Game
 
 **▶️ Main sekarang: https://helaang23.github.io/ipserubanget/**
 
-IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
+IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, dan Ideologi; tersedia **tanding bot adaptif** serta **Lomba Cerdas Cermat offline**. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
 
-## Isi: 75 bab, 5 mata pelajaran
+## Isi: 85 bab, 6 kategori
 
 | Mapel | Jumlah | Bab (ikon = game khas) |
 |---|---|---|
@@ -13,6 +13,7 @@ IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. **Setiap
 | 💰 Ekonomi | 15 | Konsep Dasar Ilmu Ekonomi ⚡ · Sistem Ekonomi ⚖️ · Pelaku Ekonomi & Circular Flow 🗣️ · Permintaan, Penawaran & Pasar 🧮 · Lembaga Keuangan & Pasar Modal 🏙️ · Bank Sentral, Uang & Inflasi 🧮 · APBN, APBD & Pajak 🃏 · Pendapatan Nasional 🧮 · Pertumbuhan & Pembangunan Ekonomi 🃏 · Kemiskinan 🃏 · Ketenagakerjaan 🎯 · Ekonomi Digital ⚖️ · Perdagangan Internasional 🏙️ · Akuntansi Dasar 🧮 · Koperasi, Badan Usaha & Manajemen 🏙️ |
 | 🏛️ PPKn | 12 | Pancasila: Perumusan & Pengamalan 🕰️ · UUD 1945, Amandemen & Hierarki Hukum ⛏️ · Bentuk Negara & Sistem Pemerintahan Dunia 🔎 · Lembaga Negara & Sistem Pemerintahan 🏛️ · Pemilu & Demokrasi 🗳️ · Hak & Kewajiban Warga Negara ⚖️ · Hak Asasi Manusia ⚖️ · Sistem Hukum & Peradilan ⚖️ · Otonomi Daerah 🃏 · Wawasan Nusantara & Bela Negara 🗣️ · Integrasi Nasional & Ancaman 🛡️ · Hubungan & Organisasi Internasional 🗺️ |
 | 📜 Sejarah | 20 | Konsep Dasar Ilmu Sejarah ⚡ · Zaman Praaksara ⛏️ · Kerajaan Hindu-Buddha & Islam 🗣️ · Dakwah Nabi Muhammad SAW: Makkah & Madinah 🕰️ · Khulafaur Rasyidin 🗺️ · Dinasti Umayyah (Damaskus) 🗺️ · Islam di Andalusia (Spanyol) 🗣️ · Dinasti Abbasiyah: Zaman Keemasan ⛏️ · Tiga Kerajaan Besar: Usmani, Safawi, Mughal ⚖️ · Kemunduran & Pembaruan Islam 🧠 · Masuknya Islam ke Nusantara & Wali Songo 🗣️ · Kerajaan-Kerajaan Islam di Nusantara 🗺️ · Kolonialisme & Perlawanan 🛡️ · Pergerakan Nasional 🕰️ · Perkembangan Islam di Indonesia Modern 🕰️ · Pendudukan Jepang di Indonesia 🕰️ · Revolusi Dunia & Perang Dunia 🕰️ · Proklamasi & Revolusi Kemerdekaan 🔐 · Orde Lama, Orde Baru & Reformasi 🕰️ · Indonesia dalam Perdamaian Dunia 🕰️ |
+| 💡 Ideologi | 10 | Pengertian dan Peta Ideologi · Liberalisme dan Konservatisme · Kapitalisme dan Neoliberalisme · Sosialisme, Komunisme, dan Sosial Demokrasi · Nasionalisme dan Fasisme · Anarkisme dan Libertarianisme · Feminisme dan Ekologi Politik · Demokrasi Kristen dan Islamisme · Republikanisme, Monarkisme, dan Populisme · Pancasila sebagai Ideologi Indonesia |
 
 Bab sejarah Islam mencakup dakwah Nabi, Khulafaur Rasyidin, Umayyah, Andalusia, Abbasiyah, Usmani–Safawi–Mughal, pembaruan Islam, Wali Songo, kerajaan Islam Nusantara, hingga Islam di Indonesia modern. Bab PPKn mencakup **Bentuk Negara & Sistem Pemerintahan Dunia** (monarki absolut/konstitusional, presidensial, parlementer, semi-presidensial, kolegial Swiss, teokrasi, satu partai, beserta contoh negaranya).
 
@@ -36,6 +37,11 @@ Setiap bab berisi kartu materi, glosarium istilah, kuis bertingkat dengan pembah
 | 🧮 Hitung Cepat · 🃏 Dilema Kebijakan | Soal hitungan acak bertahap; kartu kebijakan dengan 4 indikator. |
 | 🛡️ Front Persatuan · 🔐 Misi Escape Room · 🏛️ Rebutan Wewenang · 🗳️ Pemilu Mini | Game khas PPKn & Sejarah. |
 | 🧠 Duel Otak | Semua memainkan mini game Asah Otak yang sama dengan soal identik. |
+
+## Mode solo melawan bot & LCC
+
+- **🤖 Tanding Bot**: tujuh soal dari seluruh bab, dengan pilihan Santai, Seimbang, Tantangan, atau Adaptif. Pada mode Adaptif, peluang bot menjawab benar meningkat atau menurun mengikuti jawaban pemain.
+- **🏆 Lomba Cerdas Cermat (LCC)**: sembilan soal melawan dua tim bot dalam babak wajib, lemparan, dan rebutan. Kesulitan bot dapat diatur; mode ini berjalan offline.
 
 ## 🧠 Asah Otak: 15 mini game
 

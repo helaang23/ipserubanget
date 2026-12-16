@@ -58,6 +58,7 @@
     "geodasar", "peta", "jagatraya", "litosfer", "atmosfer", "hidrosfer", "biosfer", "kependudukan", "bencana", "sumberdaya", "maritim", "desakota", "tataruang", "ketahanan",
     "ekodasar", "sistemeko", "pelaku", "pasar", "lembagakeu", "moneter", "fiskal", "pendapatan", "pertumbuhan", "kemiskinan", "tenagakerja", "digital", "perdagangan", "akuntansi", "koperasi",
     "pancasila", "uud", "sistempem", "lembaga", "pemilu", "hakwajib", "ham", "hukum", "otonomi", "nkri", "integrasi", "hubint",
+    "petaideologi", "liberalkonservatif", "kapitalismeneoliberalisme", "sosialkomunisme", "nasionalismefasisme", "anarkismelibertarian", "feminismeekologi", "ideologiagama", "republikpopulisme", "pancasilaideologi",
     "konsepsejarah", "praaksara", "kerajaan", "nabi", "khulafaur", "umayyah", "andalusia", "abbasiyah", "tigakerajaan", "pembaruan", "islamindo", "kerajaanislam", "kolonial", "pergerakan", "islammodern", "jepang", "dunia", "proklamasi", "reformasi", "intl"
   ];
   const pos = (id) => { const i = ORDER.indexOf(id); return i < 0 ? 999 : i; };
