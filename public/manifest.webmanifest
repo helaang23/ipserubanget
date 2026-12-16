@@ -1,0 +1,14 @@
+{
+  "name": "IPSeru! — Belajar jadi permainan",
+  "short_name": "IPSeru!",
+  "description": "Belajar IPS, PPKn, dan Sejarah lewat kuis singkat, juga secara offline.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#111827",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
