@@ -1,4 +1,4 @@
-# 🔺 IPSeru! — Belajar IPS, PPKn, Sejarah, Ideologi & Matematika SMA Lewat Game
+# 🔺 IPSeru! — Belajar IPS, PPKn, Sejarah, Matematika, B. Indonesia & B. Inggris SMA Lewat Game
 
 **▶️ Main sekarang: https://helaang23.github.io/ipserubanget/**
 
@@ -20,6 +20,14 @@ Setiap bab (114 bab) punya **5 soal HOTS** (level C4–C6: analisis, evaluasi, p
 - Posisi jawaban benar diacak merata (A/B/C/D). Panjang pilihan diseimbangkan: jawaban benar hanya menjadi pilihan terpanjang di sekitar 18% soal, jadi trik "pilih yang paling panjang" tidak berlaku.
 - Setiap soal disertai pembahasan. Skor HOTS terbaik tercatat di kepala bab dan di tabel Profil.
 - Soal HOTS juga muncul di game multipemain pada level **Sulit** dan di LCC.
+
+## 🆕 Bahasa Indonesia, Bahasa Inggris, Bank Soal & Simulasi TKA
+
+- **📝 Bahasa Indonesia (23 bab)** dan **🔤 Bahasa Inggris (20 bab)**: semua jenis teks SMA kelas 10–12 plus bab persiapan **TKA & UTBK** (ejaan EYD V, kalimat efektif, literasi membaca, makna kata; reading, vocabulary in context, grammar). Setiap bab punya game khas sendiri (43 game baru, mis. Polisi Ejaan, Podium Debat, Mesin Waktu Tense, Pabrik Pasif).
+- **Ideologi kini bab PPKn** (grup "Ideologi"), bukan mapel terpisah. Total **157 bab, 8 mapel**.
+- **🏦 Bank Soal**: setiap bab berisi **lebih dari 50 soal** (kuis + HOTS + sortir + istilah + soal turunan), dibuka dari halaman bab (`#/bank/<id-bab>`).
+- **🎯 Simulasi TKA SMA** (`#/tka`): pilih PTN (47 PTN), fakultas, dan prodi soshum (42 prodi) → 2 mapel pilihan (⭐ = mapel pendukung) → rapor (opsional) → ujian CBT berwaktu (BI 30 soal/75 menit, Matematika 25/75, B. Inggris 30/75, pilihan 25/60; mode cepat 10 soal/15 menit) dengan PG, PG kompleks, dan kategori Benar/Salah. Hasil: skor 200–800 per mapel, predikat (Istimewa ≥ 725 resmi; Baik/Memadai/Kurang konversi IPSeru), perkiraan lulus/belum lulus untuk prodi & PTN pilihan, interpretasi penguasaan bab, level kognitif, bentuk soal, saran, dan pembahasan. Ambang kelulusan adalah perkiraan, bukan data resmi.
+- **📲 Pasang App** (`#/pasang`): panduan APK Android per merek HP, PWA Android/iPhone/PC dengan tombol pasang, ikon PNG untuk iOS/Android.
 
 IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, Ideologi, dan **Matematika**; tersedia **mode melawan bot** (Mudah, Sedang, Sulit, Adaptif) di semua game khas dan 8 game umum dan **🏆 LCC (Lomba Cerdas Cermat)** dengan bel, semuanya bisa offline. **Setiap bab punya game khas sendiri, berbeda dari bab lain,** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
 
@@ -133,8 +141,9 @@ Cara kerjanya: perangkat **host** menjalankan logika permainan, sedangkan pemain
 
 - Website bisa **dipasang sebagai aplikasi (PWA)** dari menu browser; materi, kuis, mini game, dan mode satu perangkat tetap jalan tanpa internet setelah pernah dibuka.
 - APK Android (WebView berisi aset yang sama) dibangun otomatis oleh workflow: unduh [`IPSeru.apk`](https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk) dari [rilis terbaru](https://github.com/helaang23/ipserubanget/releases/tag/latest). Semua materi dan game berjalan **tanpa internet**; main online dan voice call membutuhkan internet dan izin mikrofon.
-- **Kompatibilitas (v3)**: Android 5.0 (API 21) sampai Android 15, satu APK universal untuk semua arsitektur. JavaScript ditranspilasi ke target Chrome 55 (`android/prepare-assets.sh`) dan dilengkapi polyfill, font disimpan lokal, tampilan menyesuaikan status bar/keyboard (termasuk mode edge-to-edge Android 15).
-- APK ditandatangani dengan **kunci tetap** sehingga pembaruan bisa langsung menimpa versi lama. Kunci tidak disimpan di repo: workflow memakai secret `ANDROID_KEYSTORE_B64` (keystore dalam base64) + `ANDROID_KEYSTORE_PASS` bila ada (alias `ipseru`), dan bila belum ada, membuat kunci sekali lalu menyimpannya di cache GitHub Actions. Cache bisa terhapus bila tidak ada build selama 7 hari, jadi untuk jangka panjang simpan kunci sebagai secret (Settings → Secrets and variables → Actions). Versi lama (v2 ke bawah) memakai kunci debug yang berubah tiap build: bila muncul "Aplikasi tidak terpasang", hapus versi lama sekali lalu pasang v3.
+- **Nomor versi otomatis**: `versionCode = 100 + nomor build CI`, sehingga setiap APK baru selalu dianggap pembaruan.
+- **Kompatibilitas**: Android 5.0 (API 21) sampai Android 15, satu APK universal untuk semua arsitektur. JavaScript ditranspilasi ke target Chrome 55 (`android/prepare-assets.sh`) dan dilengkapi polyfill, font disimpan lokal, tampilan menyesuaikan status bar/keyboard (termasuk mode edge-to-edge Android 15).
+- APK ditandatangani dengan **kunci tetap** sehingga pembaruan bisa langsung menimpa versi lama. Kunci tidak disimpan di repo: workflow memakai secret `ANDROID_KEYSTORE_B64` (keystore dalam base64) + `ANDROID_KEYSTORE_PASS` bila ada (alias `ipseru`), dan bila belum ada, membuat kunci sekali lalu menyimpannya di cache GitHub Actions. Job harian `keep-signing-key` membaca cache itu agar tidak terhapus (cache dihapus bila 7 hari tidak dipakai), tetapi untuk jangka panjang tetap simpan kunci sebagai secret (Settings → Secrets and variables → Actions). Versi lama (v2 ke bawah) memakai kunci debug yang berubah tiap build: bila muncul "Aplikasi tidak terpasang", hapus versi lama sekali lalu pasang v3.
 - Membangun APK lokal: Node.js 18+, JDK 17, Android SDK (platform 35), Gradle 8.9+ → `bash android/prepare-assets.sh && gradle -p android assembleRelease`.
 
 ## Publikasi

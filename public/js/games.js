@@ -35,7 +35,7 @@
   function qPool(chId) {
     const ch = U.ch(chId);
     /* Hanya soal bab ini: bank kuis + soal istilah dari glosarium bab ini. */
-    return [...ch.quiz.map((q, i) => ({ ...q, key: chId + ":" + i, src: ch.title })), ...(ch.tq || []).map((q, i) => ({ ...q, key: chId + ":t" + i, src: ch.title + " · Istilah" })), ...(ch.hots || []).map((q, i) => ({ ...q, key: chId + ":h" + i, src: ch.title + " · HOTS" }))];
+    return [...ch.quiz.map((q, i) => ({ ...q, key: chId + ":" + i, src: ch.title })), ...(ch.tq || []).map((q, i) => ({ ...q, key: chId + ":t" + i, src: ch.title + " · Istilah" })), ...(ch.hots || []).map((q, i) => ({ ...q, key: chId + ":h" + i, src: ch.title + " · HOTS" })), ...(ch.xq || []).map((q, i) => ({ ...q, key: chId + ":t" + "x" + i, src: ch.title + " · Bank soal" }))];
   }
   function drawQ(st, chId, level) {
     const pool = qPool(chId);

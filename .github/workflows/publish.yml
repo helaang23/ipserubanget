@@ -82,13 +82,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk /tmp/IPSeru.apk
-          NOTES="Versi APK Android terbaru IPSeru (v3). Bisa dipakai tanpa internet, mendukung Android 5.0 ke atas. Jika sebelumnya memasang versi lama (v2 atau lebih lama) dan muncul 'Aplikasi tidak terpasang', hapus dulu versi lama lalu pasang ulang. Mulai v3 pembaruan berikutnya bisa langsung menimpa."
+          NOTES="Versi APK Android terbaru IPSeru (build ${GITHUB_RUN_NUMBER}). Offline, Android 5.0 ke atas, satu APK untuk semua jenis HP (arm, arm64, x86). Cara pasang: unduh lewat Chrome (bukan browser di dalam WhatsApp/Instagram), buka berkas, izinkan sumber tidak dikenal, lalu Instal; bila Play Protect memperingatkan pilih Detail lainnya lalu Tetap instal. Jika muncul Aplikasi tidak terpasang: hapus versi lama lalu pasang ulang, atau unduh ulang berkas yang mungkin belum lengkap. Panduan lengkap: https://helaang23.github.io/ipserubanget/public/#/pasang"
           if ! gh release view latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "IPSeru Android" --notes "$NOTES"
           else
             gh release edit latest --repo "$GITHUB_REPOSITORY" --notes "$NOTES" || true
           fi
           gh release upload latest /tmp/IPSeru.apk --repo "$GITHUB_REPOSITORY" --clobber
+
+  keep-signing-key:
+    # Cache Actions dihapus bila 7 hari tidak dipakai. Job harian ini membaca cache kunci
+    # tanda tangan agar tetap hidup, sehingga APK berikutnya memakai kunci yang SAMA dan
+    # bisa dipasang menimpa versi lama (tanpa "Aplikasi tidak terpasang").
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.ipseru-key
+          key: ipseru-signing-key-v1
+      - run: ls ~/.ipseru-key >/dev/null 2>&1 && echo "Kunci tanda tangan masih tersimpan." || echo "::warning::Kunci tanda tangan tidak ditemukan di cache. Simpan sebagai secret ANDROID_KEYSTORE_B64."
 
   website:
     # Menerbitkan folder public/ ke branch gh-pages. GitHub Pages menyajikan branch ini

@@ -68,7 +68,7 @@
   function go() {
     const h = location.hash.slice(1) || "/";
     window.scrollTo(0, 0);
-    const tb = /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
+    const tb = /^\/tka/.test(h) ? "home" : /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
     document.querySelectorAll(".tabbar [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
     for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
     home();
@@ -84,6 +84,7 @@
     12: "perubahan globalisasi masalahsos desakota tataruang digital akuntansi koperasi ham sistempem tigakerajaan pembaruan islammodern reformasi intl fasisme anarkisme feminisme ekologisme ideologiagama republikpopulisme perangdingin mintegral mcacah mruang muang mkompleks"
   };
   Object.entries(KELAS).forEach(([k, ids]) => ids.split(" ").forEach((id) => { const c = getCh(id); if (c) c.kelas = +k; }));
+  Object.entries(CONTENT._kelasExtra || {}).forEach(([id, k]) => { const c = getCh(id); if (c && !c.kelas) c.kelas = k; });
   CONTENT.chapters.forEach((c) => { if (!c.kelas) c.kelas = 10; });
   U.KELAS_N = { 10: "Kelas 10", 11: "Kelas 11", 12: "Kelas 12" };
 
@@ -124,7 +125,9 @@
       <a href="#/lcc"><i>🏆</i><b>LCC</b><small>Cerdas cermat + bel</small></a>
       <a href="#/online"><i>🌐</i><b>Online</b><small>Main + voice call</small></a>
       <a href="#/karakter"><i>🎨</i><b>Karakter</b><small>Rambut, baju, latar</small></a>
+      <a href="#/pasang"><i>📲</i><b>Pasang App</b><small>Android, iPhone, PC</small></a>
     </section>
+    <a class="hm-tka" href="#/tka"><i>🎯</i><div><b>Simulasi TKA SMA</b><small>Pilih PTN & prodi · ujian berwaktu · skor 200–800 · peluang lulus</small></div><span>›</span></a>
     <section class="hm-browse" id="materi">
       <div class="hm-bh"><h2>📚 Pilih Materi</h2><a class="btn sm ghost" href="panduan.pdf" target="_blank" rel="noopener">📘 Panduan</a></div>
       <div class="sbj-row" role="tablist">${CONTENT.subjects.map((s) => { const [n, st] = sp(s); return `<button role="tab" data-sf="${s.id}" style="--sc:${s.color}" class="${s.id === hf.s ? "on" : ""}"><i>${s.icon}</i><b>${s.name}</b><small>${n} bab · ${st}★</small></button>`; }).join("")}</div>
@@ -140,7 +143,7 @@
       if (!L.length) { list.innerHTML = `<p class="muted center">Tidak ada bab yang cocok${q ? ` dengan “${esc($("#chq").value)}”` : ""}.</p>`; return; }
       const s = subj(hf.s);
       list.innerHTML = (q ? `<p class="muted small">${L.length} bab cocok di semua mapel.</p>` : `<p class="muted small sdesc" style="--sc:${s.color}">${s.icon} ${esc(s.desc)}</p>`) +
-        [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); return G.length ? `<h3 class="kls"><span>${U.KELAS_N[k]}</span><small>${G.length} bab</small></h3><div class="ch-list">${G.map(chRow).join("")}</div>` : ""; }).join("");
+        [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); const G0 = G.filter((c) => !c.grp), G1 = G.filter((c) => c.grp); return G.length ? `<h3 class="kls"><span>${U.KELAS_N[k]}</span><small>${G.length} bab</small></h3><div class="ch-list">${G0.map(chRow).join("")}${G1.length ? `<div class="grp-lbl">💡 ${esc(G1[0].grp)}</div>${G1.map(chRow).join("")}` : ""}</div>` : ""; }).join("");
     };
     app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; $("#chq").value = ""; store.set("ipseru-hf", hf); draw(); x.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
     app.querySelectorAll("[data-kf]").forEach((x) => (x.onclick = () => { hf.k = +x.dataset.kf; store.set("ipseru-hf", hf); app.querySelectorAll("[data-kf]").forEach((y) => y.classList.toggle("on", y === x)); draw(); }));
@@ -193,6 +196,7 @@
         <h3 class="sec">🙋 Latihan Solo</h3><div class="pt-grid">
         ${tile("📝", "Kuis Latihan", `${c.quiz.length} soal · ${P.quiz}%`, `#/kuis/${id}`)}
         ${(c.hots || []).length ? tile("🧠", "Tantangan HOTS", `${c.hots.length} soal sulit`, `#/hots/${id}`, "hot") : ""}
+        ${tile("📚", "Bank Soal", `${CONTENT.bankCount ? CONTENT.bankCount(c) : c.quiz.length} soal bab ini`, `#/bank/${id}`, "bank")}
         ${c.sort ? tile("🧩", "Sortir Kilat", "60 detik", `#/sortir/${id}`) : ""}
         ${window.MG ? tile("🎯", "Asah Otak", `${MG.for(c).length} mini game`, `#/bab/${id}/otak`) : ""}
         </div>
@@ -223,15 +227,26 @@
   }
 
   /* ---------------- Kuis latihan solo ---------------- */
-  function quiz(id, mode) {
-    const H = mode === "hots", c = getCh(id), base = H ? c.hots || [] : c.quiz, qs = shuffle(base.map((q) => ({ ...q, src: c.title }))), back = H ? "#/hots/" + id : "#/kuis/" + id;
+  function bankPick(id) {
+    const c = getCh(id), n = CONTENT.bankCount(c), P = Profile.c(id);
+    app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card center"><div class="big-emoji">📚</div><h2>Bank Soal: ${esc(c.title)}</h2>
+      <p>Bab ini punya <b>${n} soal</b>: kuis (${c.quiz.length}), istilah (${(c.tq || []).length}), HOTS (${(c.hots || []).length}), dan soal pengembangan dari kategori, konsep, fakta, tokoh, serta garis waktu (${(c.xq || []).length}).</p>
+      ${P.bank ? `<p class="muted small">Skor terbaikmu: ${P.bank}%</p>` : ""}
+      <p><b>Berapa soal yang ingin dikerjakan?</b></p><div class="row-btns">${[10, 20, 30, 50].filter((k) => k < n).map((k) => `<a class="btn" href="#/bank/${id}/${k}">${k} soal</a>`).join("")}<a class="btn ghost" href="#/bank/${id}/${n}">Semua (${n})</a></div></div>`;
+  }
+  function quiz(id, mode, lim) {
+    const H = mode === "hots", B = mode === "bank", c = getCh(id);
+    const base = H ? c.hots || [] : B ? [...c.quiz, ...(c.tq || []), ...(c.hots || []), ...(c.xq || [])] : c.quiz;
+    let qs = shuffle(base.map((q) => ({ ...q, src: c.title })));
+    if (B && lim) qs = qs.slice(0, lim);
+    const back = H ? "#/hots/" + id : B ? `#/bank/${id}/${lim || qs.length}` : "#/kuis/" + id;
     if (!qs.length) { location.hash = "#/bab/" + id; return; }
     let i = 0, score = 0, streak = 0, chosen = null;
     const draw = () => {
       if (i >= qs.length) {
         const pct = Math.round((score / qs.length) * 100), P = Profile.c(id);
-        if (H) { if (pct > P.hots) P.hots = pct; } else if (pct > P.quiz) P.quiz = pct;
-        Profile.addXP(score * (H ? 8 : 4) + (pct === 100 ? 20 : 0), H ? "Tantangan HOTS" : "Kuis latihan");
+        if (H) { if (pct > P.hots) P.hots = pct; } else if (B) { if (pct > (P.bank || 0)) P.bank = pct; if (qs.length >= 20 && pct > P.quiz) P.quiz = pct; } else if (pct > P.quiz) P.quiz = pct;
+        Profile.addXP(score * (H ? 8 : 4) + (pct === 100 ? 20 : 0), H ? "Tantangan HOTS" : B ? "Bank soal" : "Kuis latihan");
         if (pct >= 70) confetti();
         app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card win"><div class="big-emoji">${pct >= 70 ? "🎉" : "💪"}</div><h2>Skor ${score}/${qs.length} (${pct}%)</h2><p>${pct >= 90 ? "Luar biasa! Kamu menguasai bab ini." : pct >= 70 ? "Bagus! Bintang penguasaan kamu raih." : "Coba baca kartu materi lagi, lalu ulangi kuisnya."}</p><div class="hero-cta center"><a class="btn" href="${back}">Ulangi</a>${!H && (c.hots || []).length ? `<a class="btn ghost" href="#/hots/${id}">🧠 Coba HOTS</a>` : ""}<a class="btn ghost" href="#/bab/${id}/materi">Baca Materi</a></div></div>`;
         return;
@@ -834,6 +849,8 @@
   route(/^\/bab\/(\w+)$/, (id) => chapter(id));
   route(/^\/kuis\/(\w+)$/, (id) => quiz(id));
   route(/^\/hots\/(\w+)$/, (id) => quiz(id, "hots"));
+  route(/^\/bank\/(\w+)$/, bankPick);
+  route(/^\/bank\/(\w+)\/(\d+)$/, (id, n) => quiz(id, "bank", +n));
   route(/^\/sortir\/(\w+)$/, sortir);
   route(/^\/setup\/(\w+)\/(\w+)$/, (g, c) => setup(g, c));
   route(/^\/setup\/(\w+)\/(\w+)\/bot$/, (g, c) => setup(g, c, true));

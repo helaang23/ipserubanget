@@ -5,8 +5,9 @@
    Format ringkas CONTENT.add (lihat content.js).
    ========================================================= */
 (function () {
-  CONTENT.subjects.push({ id: "ideologi", name: "Ideologi", icon: "💡", color: "#7c3aed", desc: "Ideologi-ideologi dunia: latar belakang, konsep, tokoh, dan pengaruhnya, sampai Pancasila." });
-  const A = (d) => CONTENT.add(Object.assign({ sub: "ideologi" }, d));
+  /* Ideologi kini menjadi kelompok bab di dalam mapel PPKn (bukan mapel terpisah). */
+  const IDEO = new Set();
+  const A = (d) => { IDEO.add(d.id); const c = CONTENT.add(Object.assign({ sub: "pkn" }, d)); c.grp = "Ideologi"; return c; };
 
   /* 1 ─────────────────────────────────────────────── */
   A({
@@ -563,10 +564,10 @@
   /* Acak posisi kunci jawaban secara tetap (deterministik) agar tidak menumpuk di satu huruf */
   let seed = 7;
   const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  CONTENT.chapters.filter((c) => c.subject === "ideologi").forEach((c) => c.quiz.forEach((q) => {
+  CONTENT.chapters.filter((c) => IDEO.has(c.id)).forEach((c) => c.quiz.forEach((q) => {
     const right = q.o[q.a], o = q.o.slice();
     for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
     q.o = o; q.a = o.indexOf(right);
   }));
-  CONTENT.chapters.filter((c) => c.subject === "ideologi" && c.who).forEach((c) => (c.who = c.who.map(([a, k]) => [a, typeof k === "string" ? k.split("|") : k])));
+  CONTENT.chapters.filter((c) => IDEO.has(c.id) && c.who).forEach((c) => (c.who = c.who.map(([a, k]) => [a, typeof k === "string" ? k.split("|") : k])));
 })();

@@ -22,8 +22,11 @@ android {
         applicationId "id.ipseru.app"
         minSdk 21
         targetSdk 35
-        versionCode 3
-        versionName "3.0.0"
+        // Nomor versi naik otomatis tiap build CI, sehingga APK baru selalu dianggap
+        // "pembaruan" dan bisa dipasang menimpa versi lama (bukan ditolak sebagai downgrade).
+        def run = Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionCode 100 + run
+        versionName "4.0." + run
     }
 
     signingConfigs {

@@ -1,7 +1,7 @@
 /* =========================================================
    IPSeru! — Bab PKn (Pendidikan Pancasila dan Kewarganegaraan)
    ========================================================= */
-CONTENT.subjects.push({ id: "pkn", name: "PPKn", icon: "🏛️", color: "#dc2626", desc: "Pendidikan Pancasila dan Kewarganegaraan: Pancasila, konstitusi, lembaga negara, hukum, HAM, pemilu, otonomi, wawasan nusantara, dan hubungan internasional." });
+CONTENT.subjects.push({ id: "pkn", name: "PPKn", icon: "🏛️", color: "#dc2626", desc: "Pendidikan Pancasila dan Kewarganegaraan: Pancasila, konstitusi, lembaga negara, hukum, HAM, pemilu, otonomi, wawasan nusantara, hubungan internasional, serta ideologi-ideologi dunia (liberalisme sampai Pancasila sebagai ideologi terbuka)." });
 CONTENT.chapters.push(
   {
     id: "lembaga", subject: "pkn", title: "Lembaga Negara & Sistem Pemerintahan", icon: "🏛️", khas: "wewenang",
