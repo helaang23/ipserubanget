@@ -68,7 +68,7 @@
   function go() {
     const h = location.hash.slice(1) || "/";
     window.scrollTo(0, 0);
-    const tb = /^\/(arena|setup\/\w+\/\w+\/bot|bot)/.test(h) ? "arena" : /^\/lcc/.test(h) ? "lcc" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
+    const tb = /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
     document.querySelectorAll(".tabbar [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
     for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
     home();
@@ -77,59 +77,84 @@
   document.addEventListener("click", (e) => { const p = e.target.closest(".game-card > p"); if (p) p.classList.toggle("open"); });
   const nav = (h) => (location.hash = h);
 
+  /* ---------------- Kelas (klasifikasi bab) ---------------- */
+  const KELAS = {
+    10: "sosfungsi nilainorma interaksi sosialisasi penyimpangan penelitian geodasar peta jagatraya litosfer atmosfer hidrosfer bencana ekodasar sistemeko pelaku pasar lembagakeu moneter pancasila uud hakwajib otonomi nkri konsepsejarah praaksara kerajaan nabi khulafaur islamindo kerajaanislam petaideologi nasionalisme pancasilaideologi mexpo mbaris mspl mtidak mkuadrat mtrigo mvektor mstat mpeluang",
+    11: "kelompok stratifikasi diferensiasi mobilitas konflik biosfer kependudukan sumberdaya maritim ketahanan fiskal pendapatan pertumbuhan kemiskinan tenagakerja perdagangan lembaga pemilu hukum integrasi hubint umayyah andalusia abbasiyah kolonial pergerakan jepang proklamasi dunia liberalisme konservatisme kapitalisme sosialisme komunisme mfungsi mling mpoli mmatriks mproglin mtrans minduksi mlimit mturunan mlogika",
+    12: "perubahan globalisasi masalahsos desakota tataruang digital akuntansi koperasi ham sistempem tigakerajaan pembaruan islammodern reformasi intl fasisme anarkisme feminisme ekologisme ideologiagama republikpopulisme perangdingin mintegral mcacah mruang muang mkompleks"
+  };
+  Object.entries(KELAS).forEach(([k, ids]) => ids.split(" ").forEach((id) => { const c = getCh(id); if (c) c.kelas = +k; }));
+  CONTENT.chapters.forEach((c) => { if (!c.kelas) c.kelas = 10; });
+  U.KELAS_N = { 10: "Kelas 10", 11: "Kelas 11", 12: "Kelas 12" };
+
+  /* ---------------- Lembar bawah (bottom sheet) ---------------- */
+  function sheet(html, onBind) {
+    const d = document.createElement("div"); d.className = "sheet-bg";
+    d.innerHTML = `<div class="sheet" role="dialog"><button class="sheet-x" aria-label="Tutup">✕</button>${html}</div>`;
+    const close = () => { d.classList.remove("show"); setTimeout(() => d.remove(), 200); };
+    d.onclick = (e) => { if (e.target === d || e.target.closest(".sheet-x") || e.target.closest("a[href]")) close(); };
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("show"));
+    if (onBind) onBind(d.querySelector(".sheet"), close);
+    return close;
+  }
+  window.addEventListener("hashchange", () => document.querySelectorAll(".sheet-bg").forEach((x) => x.remove()));
+  function gameSheet(g, chId) {
+    const c = getCh(chId), khas = c.khas === g.id;
+    sheet(`<div class="sh-head"><div class="sh-ic">${g.icon}</div><div><h3>${g.name}</h3><div class="gc-pl">${g.min}–${g.max} pemain${khas ? " · ⭐ game khas bab ini" : ""}</div></div></div><p>${g.desc}</p>
+      <div class="sh-btns"><a class="btn" href="#/setup/${g.id}/${chId}">📱 Main di 1 perangkat</a>${g.bot ? `<a class="btn ghost" href="#/setup/${g.id}/${chId}/bot">🤖 Lawan bot</a>` : ""}<a class="btn ghost" href="#/online/${g.id}/${chId}">🌐 Online bersama teman</a></div>`);
+  }
+
   /* ---------------- Beranda ---------------- */
+  let hf = store.get("ipseru-hf") || { s: "", k: 0 };
   function home() {
-    const name = Profile.d.name;
+    const name = Profile.d.name, lc = getCh(store.get("ipseru-lastch")), [a, b] = Profile.lvlRange(), pct = Math.round(((Profile.d.xp - a) / (b - a)) * 100);
+    if (!hf.s || !subj(hf.s)) hf.s = lc ? lc.subject : CONTENT.subjects[0].id;
+    const sp = (s) => { const L = CONTENT.chapters.filter((c) => c.subject === s.id); return [L.length, L.reduce((n, c) => n + Profile.stars(c.id), 0)]; };
     app.innerHTML = `
-    <section class="solo-hub" aria-labelledby="solo-hub-title">
-      <div class="solo-hub-heading"><span class="solo-hub-icon">🎮</span><div><span class="solo-hub-kicker">MODE OFFLINE · BISA MAIN SENDIRI</span><h2 id="solo-hub-title">Pilih permainanmu</h2><p>Bisa dimainkan tanpa internet, kapan saja.</p></div></div>
-      <div class="solo-hub-grid">
-        <article class="solo-hub-card"><div class="solo-hub-card-icon">🤖</div><div><span class="solo-hub-kicker">SEMUA GAME · 4 TINGKAT</span><h3>Arena Bot</h3><p>Main Tambang, Saudagar, Rebut Wilayah, Kuis Kilat, Siapa Aku, Jelajah Papan, Duel Otak, dan LCC melawan bot: Mudah, Sedang, Sulit, atau Adaptif.</p><a class="btn" href="#/arena">Masuk Arena Bot →</a> <a class="btn ghost sm" href="#/bot">⚔️ Tanding cepat</a></div></article>
-        <article class="solo-hub-card"><div class="solo-hub-card-icon">🏆</div><div><span class="solo-hub-kicker">WAJIB · LEMPARAN · REBUTAN</span><h3>Lomba Cerdas Cermat</h3><p>LCC dengan bel 🔔: lawan regu bot, teman di satu HP, atau online. Pilih soal satu bab atau seluruh mata pelajaran.</p><a class="btn" href="#/lcc">Mulai LCC →</a> <a class="btn ghost sm" href="#/lcc-cepat">🎖️ LCC kilat</a></div></article>
-      </div>
+    <section class="hm-top">
+      <a class="hm-me" href="#/karakter">${U.av({ name: name || "?", c: 4, av: Profile.d.av }, 1)}</a>
+      <div class="hm-hi"><small>${name ? "Selamat datang kembali" : "Selamat datang di IPSeru!"}</small><h1>Halo, ${esc(name || "Pelajar")} 👋</h1><div class="hm-lv"><b>Lv ${Profile.level()}</b><span class="hp-bar"><i style="width:${pct}%"></i></span><small>${Profile.d.xp} XP</small></div></div>
+      ${lc ? `<a class="hm-cont" href="#/bab/${lc.id}"><small>Lanjutkan</small><b>${lc.icon} ${esc(lc.title)}</b><span>›</span></a>` : ""}
     </section>
-    <section class="hero">
-      <div class="hero-txt">
-        <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
-        <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Ideologi, dan kini <b>Matematika</b>. <b>Ke-114 bab punya game khas sendiri</b> yang tidak ada di bab lain, meniru konsep babnya: 🛗 lift mobilitas sosial, 🌦️ lift lapisan atmosfer, 🦜 ekspedisi Wallace di peta, ⚖️ timbangan harga, 🦅 perisai Garuda, 🧊 Tirai Besi Perang Dingin, 🌹 taman Cordoba, 🚀 roket eksponen, 🎢 roller coaster turunan, ⛰️ menambang batuan, dan 🗺️ Rebut Wilayah 2.0 dengan pasukan, region, dan misi. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
-        <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/arena">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
-        <a class="kar-cta" href="#/karakter">${U.av({ name: name || "?", c: 4, av: Profile.d.av }, 1)}<span><b>${Profile.d.av ? "Ubah karaktermu" : "Buat karaktermu!"}</b><small>Rambut, baju, celana, hijab, aksesoris, dan lainnya</small></span>✏️</a>
-        ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
-      </div>
-      <div class="hero-art">${U.pyramidHTML(["Kamu", "Ani", "Budi", "Citra", "Dodi", "Eka"].map((n, i) => ({ p: { name: i === 0 && name ? name : n, c: i }, pts: [30, 24, 22, 15, 14, 12][i] })))}</div>
+    ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Tulis namamu dulu, yuk" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
+    <section class="hm-quick" aria-label="Menu cepat">
+      <a href="#/acak" class="q-spin"><i>🎡</i><b>Putar Acak</b><small>Bingung mau belajar apa?</small></a>
+      <a href="#/maraton" class="q-mar"><i>🏃</i><b>Maraton</b><small>Banyak bab, satu sesi</small></a>
+      <a href="#/arena"><i>🤖</i><b>Lawan Bot</b><small>Offline, 4 tingkat</small></a>
+      <a href="#/lcc"><i>🏆</i><b>LCC</b><small>Cerdas cermat + bel</small></a>
+      <a href="#/online"><i>🌐</i><b>Online</b><small>Main + voice call</small></a>
+      <a href="#/karakter"><i>🎨</i><b>Karakter</b><small>Rambut, baju, latar</small></a>
     </section>
-    <section class="howto">
-      <div><span>📖</span><b>Pelajari</b><p>${CONTENT.chapters.length} bab: kartu materi, glosarium istilah, dan contoh kontekstual Indonesia.</p></div>
-      <div><span>🎮</span><b>Mainkan</b><p>${Games.list.length} game multipemain (hingga 12 orang, Kuis Kilat hingga 40), main di 1 perangkat atau online + voice call.</p></div>
-      <div><span>🧠</span><b>Refleksikan</b><p>Insight otomatis dan pertanyaan diskusi setelah tiap ronde.</p></div>
-      <div><span>🏅</span><b>Naik Level</b><p>Kumpulkan XP dan bintang penguasaan setiap bab.</p></div>
-    </section>
-    <div class="subj-filter"><button class="on" data-sf="">Semua</button>${CONTENT.subjects.map((s) => `<button data-sf="${s.id}" style="--sc:${s.color}">${s.icon} ${s.name}</button>`).join("")}<input id="chq" placeholder="🔎 Cari bab atau istilah…"></div>
-    ${CONTENT.subjects.map((s) => `
-      <section class="subj" data-s="${s.id}" style="--sc:${s.color}">
-        <h2>${s.icon} ${s.name}</h2><p class="muted">${s.desc}</p>
-        <div class="ch-grid">${CONTENT.chapters.filter((c) => c.subject === s.id).map((c) => chCard(c)).join("")}</div>
-      </section>`).join("")}
-    <section class="subj soon" style="--sc:#64748b"><h2>🧩 Tambah bab sendiri</h2><p class="muted">Konten modular: guru dapat menambah bab baru (misalnya konflik sosial, mitigasi bencana, APBN) hanya dengan menambah data di <code>js/content*.js</code>. Game otomatis menyesuaikan dengan data yang tersedia (soal, pasangan konsep, garis waktu, kasus, dilema, dst.).</p></section>`;
-    let sf = "";
-    const filt = () => {
+    <section class="hm-browse" id="materi">
+      <div class="hm-bh"><h2>📚 Pilih Materi</h2><a class="btn sm ghost" href="panduan.pdf" target="_blank" rel="noopener">📘 Panduan</a></div>
+      <div class="sbj-row" role="tablist">${CONTENT.subjects.map((s) => { const [n, st] = sp(s); return `<button role="tab" data-sf="${s.id}" style="--sc:${s.color}" class="${s.id === hf.s ? "on" : ""}"><i>${s.icon}</i><b>${s.name}</b><small>${n} bab · ${st}★</small></button>`; }).join("")}</div>
+      <div class="hm-tools"><div class="seg" role="radiogroup" aria-label="Kelas">${[[0, "Semua"], [10, "Kelas 10"], [11, "Kelas 11"], [12, "Kelas 12"]].map(([k, l]) => `<button data-kf="${k}" class="${+hf.k === k ? "on" : ""}">${l}</button>`).join("")}</div><input id="chq" type="search" placeholder="🔎 Cari bab atau istilah di semua mapel…"></div>
+      <div id="chlist"></div>
+    </section>`;
+    const list = $("#chlist");
+    const draw = () => {
       const q = U.norm($("#chq").value || "");
-      app.querySelectorAll(".subj[data-s]").forEach((sec) => {
-        let n = 0;
-        sec.querySelectorAll(".ch-card").forEach((a) => { const c = getCh(a.getAttribute("href").split("/")[2]); const hay = U.norm([c.title, c.tagline, ...(c.terms || []).map((t) => t[0]), ...c.cards.map((k) => k.t)].join(" ")); const ok = !q || hay.includes(q); a.style.display = ok ? "" : "none"; if (ok) n++; });
-        sec.style.display = (!sf || sec.dataset.s === sf) && n ? "" : "none";
-      });
+      let L = q ? CONTENT.chapters.filter((c) => U.norm([c.title, c.tagline, ...(c.terms || []).map((t) => t[0]), ...c.cards.map((k) => k.t)].join(" ")).includes(q)) : CONTENT.chapters.filter((c) => c.subject === hf.s);
+      if (+hf.k) L = L.filter((c) => c.kelas === +hf.k);
+      app.querySelectorAll("[data-sf]").forEach((x) => x.classList.toggle("on", !q && x.dataset.sf === hf.s));
+      if (!L.length) { list.innerHTML = `<p class="muted center">Tidak ada bab yang cocok${q ? ` dengan “${esc($("#chq").value)}”` : ""}.</p>`; return; }
+      const s = subj(hf.s);
+      list.innerHTML = (q ? `<p class="muted small">${L.length} bab cocok di semua mapel.</p>` : `<p class="muted small sdesc" style="--sc:${s.color}">${s.icon} ${esc(s.desc)}</p>`) +
+        [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); return G.length ? `<h3 class="kls"><span>${U.KELAS_N[k]}</span><small>${G.length} bab</small></h3><div class="ch-list">${G.map(chRow).join("")}</div>` : ""; }).join("");
     };
-    app.querySelectorAll("[data-sf]").forEach((b) => (b.onclick = () => { sf = b.dataset.sf; app.querySelectorAll("[data-sf]").forEach((x) => x.classList.toggle("on", x === b)); filt(); }));
-    $("#chq").oninput = filt;
+    app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; $("#chq").value = ""; store.set("ipseru-hf", hf); draw(); x.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
+    app.querySelectorAll("[data-kf]").forEach((x) => (x.onclick = () => { hf.k = +x.dataset.kf; store.set("ipseru-hf", hf); app.querySelectorAll("[data-kf]").forEach((y) => y.classList.toggle("on", y === x)); draw(); }));
+    $("#chq").oninput = draw;
+    draw();
+    const on = app.querySelector(".sbj-row .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
     const ok = $("#nmok");
     if (ok) ok.onclick = () => { const v = $("#nm").value.trim(); if (v) { Profile.d.name = v; Profile.save(); toast(`Halo, ${v}! 👋`); home(); } };
   }
-  function chCard(c) {
-    const st = Profile.stars(c.id);
-    const k = c.khas && Games.get(c.khas);
-    return `<a class="ch-card${c.featured ? " feat" : ""}" href="#/bab/${c.id}"><div class="ch-ic">${c.icon}</div><div class="ch-t">${esc(c.title)}</div><div class="ch-tag">${esc(c.tagline)}</div><div class="ch-stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</div>${k ? `<span class="ribbon">${k.icon} ${esc(k.name)}</span>` : ""}</a>`;
+  function chRow(c) {
+    const st = Profile.stars(c.id), k = c.khas && Games.get(c.khas), s = subj(c.subject);
+    return `<a class="ch-row" href="#/bab/${c.id}" style="--sc:${s.color}"><span class="cr-ic">${c.icon}</span><span class="cr-t"><b>${esc(c.title)}</b>${k ? `<small>${k.icon} ${esc(k.name)}</small>` : ""}</span><span class="cr-st" title="${st} dari 3 bintang">${"★".repeat(st)}<em>${"★".repeat(3 - st)}</em></span></a>`;
   }
+  function chCard(c) { return chRow(c); }
 
   /* ---------------- Halaman bab ---------------- */
   function chapter(id, tab) {
@@ -139,7 +164,7 @@
     tab = tab || "main";
     app.innerHTML = `
     <div class="crumb"><a href="#/">Beranda</a> › ${s.icon} ${s.name}</div>
-    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}%${(c.hots || []).length ? ` · 🧠 HOTS ${P.hots}%` : ""}${c.sort ? ` · 🧩 sortir terbaik ${P.sort}%` : ""} · 🎮 ${P.played}× main</div></div></section>
+    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><div class="ch-kls">${s.icon} ${s.name} · ${U.KELAS_N[c.kelas] || ""}</div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}%${(c.hots || []).length ? ` · 🧠 HOTS ${P.hots}%` : ""}${c.sort ? ` · 🧩 sortir terbaik ${P.sort}%` : ""} · 🎮 ${P.played}× main</div></div></section>
     <div class="tabs"><a class="${tab === "main" ? "on" : ""}" href="#/bab/${id}">🎮 Main</a><a class="${tab === "materi" ? "on" : ""}" href="#/bab/${id}/materi">📖 Materi</a>${window.MG ? `<a class="${tab === "otak" ? "on" : ""}" href="#/bab/${id}/otak">🧠 Asah Otak</a>` : ""}</div>
     <div id="tabc"></div>`;
     const tc = $("#tabc");
@@ -160,17 +185,19 @@
         const f = e.target.closest(".flip"); if (f) f.classList.toggle("flipped");
       };
     } else {
-      const gs = gamesFor(c), khas = gs.find((g) => g.id === c.khas);
-      const gcard = (g, feat) => `
-        <div class="game-card${feat ? " feat khas" : ""}">${feat ? `<span class="ribbon">⭐ Game Khas Bab Ini</span>` : ""}<div class="gc-ic">${g.icon}</div><h3>${g.name}</h3><div class="gc-pl">${g.min}–${g.max} pemain</div><p>${g.desc}</p>
-        <div class="gc-btns"><a class="btn" href="#/setup/${g.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${g.id}/${id}">🌐 Online</a>${g.bot ? `<a class="btn ghost" href="#/setup/${g.id}/${id}/bot">🤖 Lawan Bot</a>` : ""}</div></div>`;
-      tc.innerHTML = `${khas ? `<div class="khas-wrap">${gcard(khas, 1)}</div>` : ""}<h3 class="sec">👥 Game Multipemain Lainnya</h3><div class="game-grid">${gs.filter((g) => g !== khas).map((g) => gcard(g)).join("")}</div>
-        <h3 class="sec">🙋 Latihan Solo</h3><div class="game-grid">
-        ${c.sort ? `<div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>` : ""}
-        ${window.MG ? `<div class="game-card"><div class="gc-ic">🧠</div><h3>Asah Otak</h3><div class="gc-pl">1 pemain · ${MG.for(c).length} mini game</div><p>Hafalan istilah (pencocokan, menara istilah, rangkai huruf, lengkapi definisi, detektif istilah) plus logika, ingatan, dan ketelitian.</p><div class="gc-btns"><a class="btn" href="#/bab/${id}/otak">Buka</a></div></div>` : ""}
-        <div class="game-card"><div class="gc-ic">📝</div><h3>Kuis Latihan</h3><div class="gc-pl">1 pemain · ${c.quiz.length} soal</div><p>Soal bertingkat (mudah–sulit) lengkap dengan pembahasan. Raih minimal 70% untuk bintang penguasaan.</p><div class="gc-btns"><a class="btn" href="#/kuis/${id}">Mainkan</a></div></div>
-        ${(c.hots || []).length ? `<div class="game-card hots-card"><div class="gc-ic">🧠</div><h3>Tantangan HOTS</h3><div class="gc-pl">1 pemain · ${c.hots.length} soal · level tertinggi</div><p>Soal analisis, evaluasi, dan penalaran (C4–C6): studi kasus, data, dan sebab-akibat. Semua pilihan tampak masuk akal — kamu harus benar-benar paham konsepnya, bukan menebak dari jawaban terpanjang.</p><div class="gc-btns"><a class="btn" href="#/hots/${id}">Mulai HOTS</a></div></div>` : ""}
-        </div>`;
+      const gs = gamesFor(c), khas = gs.find((g) => g.id === c.khas), others = gs.filter((g) => g !== khas);
+      const W = khas && window.DUNIA && DUNIA.of(khas.id);
+      const tile = (ic, nm, sub, href, cls) => `<a class="pt ${cls || ""}" href="${href}"><i>${ic}</i><b>${nm}</b><small>${sub}</small></a>`;
+      tc.innerHTML = `${khas ? `<div class="khas-hero" style="--sc:${s.color}"><span class="kh-badge">⭐ Game khas bab ini</span><div class="kh-top"><div class="kh-ic">${khas.icon}</div><div><h2>${khas.name}</h2>${W ? `<div class="kh-world">${W.icon} Mekanik: <b>${esc(W.name)}</b></div>` : ""}</div></div><p>${khas.desc}</p>${W ? `<p class="kh-how">🕹️ ${esc(W.how)}</p>` : ""}
+        <div class="kh-btns"><a class="btn big" href="#/setup/${khas.id}/${id}${khas.bot ? "/bot" : ""}">▶️ Main${khas.bot ? " (vs bot)" : ""}</a><a class="btn ghost" href="#/setup/${khas.id}/${id}">📱 1 Perangkat</a><a class="btn ghost" href="#/online/${khas.id}/${id}">🌐 Online</a></div></div>` : ""}
+        <h3 class="sec">🙋 Latihan Solo</h3><div class="pt-grid">
+        ${tile("📝", "Kuis Latihan", `${c.quiz.length} soal · ${P.quiz}%`, `#/kuis/${id}`)}
+        ${(c.hots || []).length ? tile("🧠", "Tantangan HOTS", `${c.hots.length} soal sulit`, `#/hots/${id}`, "hot") : ""}
+        ${c.sort ? tile("🧩", "Sortir Kilat", "60 detik", `#/sortir/${id}`) : ""}
+        ${window.MG ? tile("🎯", "Asah Otak", `${MG.for(c).length} mini game`, `#/bab/${id}/otak`) : ""}
+        </div>
+        <h3 class="sec">👥 Game Lain untuk Bab Ini <small class="muted">(ketuk untuk detail)</small></h3><div class="gt-grid">${others.map((g) => `<button class="gt" data-g="${g.id}"><i>${g.icon}</i><b>${g.name}</b><small>${g.min}–${g.max} pemain${g.bot ? " · 🤖" : ""}</small></button>`).join("")}</div>`;
+      tc.onclick = (e) => { const b = e.target.closest("[data-g]"); if (b) gameSheet(Games.get(b.dataset.g), id); };
     }
   }
 
@@ -296,7 +323,7 @@
       app.innerHTML = `<div class="crumb"><a href="#/bab/${chId}">‹ ${esc(c.title)}</a></div>
       <div class="card setup"><h2>${g.icon} ${g.name} · 📱 Satu Perangkat</h2><p class="muted">${g.desc}</p>
       <label class="fld"><span>Materi</span><select id="chs">${CONTENT.chapters.filter((x) => avail(g, x)).map((x) => `<option value="${x.id}" ${x.id === chId ? "selected" : ""}>${x.icon} ${esc(x.title)}</option>`).join("")}</select></label>
-      ${optsHTML(g, chId)}
+      ${optsHTML(g, chId, store.get("ipseru-preset", 1))}
       <div class="fld"><span>Pemain manusia (total ${g.min}–${g.max} termasuk bot)</span><div class="stepper"><button class="btn sm" id="minus">−</button><b>${n}</b><button class="btn sm" id="plus">+</button></div></div>
       <p class="muted small">Ketuk avatar untuk mengacak karakter${Profile.d.av ? "" : ", atau <a href=\"#/karakter\">buat karaktermu sendiri</a>"}.</p><div class="names">${names.map((nm, i) => `<label class="name-in"><button type="button" class="av-btn" data-avr="${i}" title="Ganti karakter">${U.av({ name: nm, c: i, av: avOf(i) })}</button><input data-n="${i}" value="${esc(nm)}" maxlength="16"></label>`).join("")}</div>
       ${hasBot ? `<div class="bot-cfg"><div class="fld"><span>🤖 Lawan bot (bisa offline)</span><div class="stepper"><button class="btn sm" id="bminus">−</button><b>${nb}</b><button class="btn sm" id="bplus">+</button></div></div>${nb ? `<label class="fld"><span>Tingkat kesulitan bot</span>${botLvHTML(lv)}</label><div class="names">${makeBots(nb, lv, n).map((b) => `<span class="chip">${U.av(b)}<b>${esc(b.name)}</b></span>`).join("")}</div>` : `<p class="muted small">Main sendirian? Tambahkan bot sebagai lawan. Kesulitan <b>Adaptif</b> menyesuaikan diri dengan skormu.</p>`}</div>` : ""}
@@ -412,6 +439,7 @@
         const P = Profile.c(st.chId); P.played++; Profile.d.games++;
         Profile.addXP(30, `Menyelesaikan ${g.name}`); confetti();
       }
+      if (st.opts && st.opts.mar && window.MARATON) { MARATON.endbar(bar, st); return; }
       bar.innerHTML = `${Session.mode === "local" || Net.isHost ? `<button class="btn big" id="again">🔁 Main lagi</button>` : ""}<button class="btn big ghost" id="back">${Session.mode === "online" ? "Kembali ke lobi" : "Kembali ke bab"}</button>`;
       const again = $("#again");
       if (again) again.onclick = () => { const s = Session.state; Session.start(Session.mode, s.gid, s.chId, s.players, s.opts || {}); };
@@ -779,6 +807,7 @@
       const tm = thumbMode(c.k), t = { ...cfg, [c.k]: v };
       return `<button class="kar-op${on ? " on" : ""} ${tm}" data-k="${c.k}" data-v="${v}" title="${esc(lab)}"><span style="background:${AV.bgCol(t)}">${AV.svg(t, tm)}</span><small>${esc(lab)}</small></button>`;
     };
+    const custom = (c) => { const on = cfg[c.k] >= AV.CUSTOM, hex = (AV.colOf(c.k, cfg[c.k]) || "#888888").slice(0, 7); return `<label class="kar-cust${on ? " on" : ""}" title="Warna bebas"><input type="color" data-ck="${c.k}" value="${hex}"><span style="background:${on ? hex : "conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"}"></span><small>🎨 Bebas</small></label>`; };
     const draw = () => {
       const keepY = window.scrollY, box = $(".kar-ed"), sx = box ? box.scrollTop : 0;
       app.innerHTML = `<div class="crumb"><a href="#/profil">‹ Profil</a></div>
@@ -787,10 +816,11 @@
         <div class="kar-acts"><button class="btn sm" id="kr">🎲 Acak</button><button class="btn sm ghost" id="ku" ${orig ? "" : "disabled"}>↩️ Batalkan</button><a class="btn sm" href="#/profil">✅ Selesai</a></div>
         <p class="muted small">Tersimpan otomatis dan tampil di semua game, termasuk saat main online.</p></div>
       <div class="kar-side"><div class="kar-tabs">${groups.map((g) => `<button class="${g === karTab ? "on" : ""}" data-tab="${g}">${AV.CATS.find((c) => c.g === g).i} ${g}</button>`).join("")}</div>
-      <div class="kar-ed">${AV.CATS.filter((c) => c.g === karTab).map((c) => `<h4>${c.i} ${c.n}: <span>${esc(AV.label(c.k, cfg[c.k]))}</span></h4><div class="kar-opts ${c.c ? "sw" : ""}">${(c.c || c.l).map((_, v) => opt(c, v)).join("")}</div>`).join("")}</div></div></div>`;
+      <div class="kar-ed">${AV.CATS.filter((c) => c.g === karTab).map((c) => `<h4>${c.i} ${c.n}: <span>${esc(AV.label(c.k, cfg[c.k]))}</span></h4><div class="kar-opts ${c.c ? "sw" : ""}">${(c.c || c.l).map((_, v) => opt(c, v)).join("")}${c.c && c.k !== "bg" ? custom(c) : ""}</div>`).join("")}</div></div></div>`;
       window.scrollTo(0, keepY); const nb = $(".kar-ed"); if (nb) nb.scrollTop = sx;
       app.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { karTab = b.dataset.tab; draw(); const e = $(".kar-ed"); if (e) e.scrollTop = 0; }));
       app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => { cfg[b.dataset.k] = +b.dataset.v; save(); draw(); }));
+      app.querySelectorAll("[data-ck]").forEach((inp) => (inp.onchange = () => { cfg[inp.dataset.ck] = AV.CUSTOM + parseInt(inp.value.slice(1), 16); cfg = AV.norm(cfg); save(); draw(); }));
       $("#kr").onclick = () => { cfg = AV.rand(); save(); draw(); };
       $("#ku").onclick = () => { if (orig) { cfg = AV.norm(orig); save(); draw(); } };
     };
@@ -818,6 +848,10 @@
   route(/^\/lcc-cepat$/, () => SoloGames.start("lcc"));
   route(/^\/profil$/, profile);
   route(/^\/$/, home);
+
+  /* ---------------- Ekstensi (hub.js: Putar Acak & Maraton) ---------------- */
+  window.APP = { Profile, store, nav, route, Session, toast, confetti, sheet, avail, gamesFor, makeBots, botLvHTML, optsHTML, readOpts, lastCh, chRow, get botPref() { return botPref; }, set botPref(v) { botPref = v; store.set("ipseru-bot", v); }, el: app };
+  (window.APP_EXT || []).forEach((f) => { try { f(window.APP); } catch (e) { console.error(e); } });
 
   /* ---------------- Mulai ---------------- */
   const savedNet = store.get("ipseru-net", 1);

@@ -4,6 +4,15 @@
 
 > 🌐 Domain kustom **ipseru.com** sudah disiapkan. Begitu DNS domain diarahkan ke GitHub Pages (lihat [Domain ipseru.com](#domain-ipserucom)), situs otomatis pindah ke https://ipseru.com.
 
+## 🆕 Navigasi baru, Putar Acak, Maraton & 13 dunia game
+
+- **Beranda rapi**: menu cepat 6 ubin, pilih mapel lalu **Kelas 10 / 11 / 12**, bab dikelompokkan per kelas, plus pencarian lintas mapel. Halaman bab menampilkan game khas di bagian atas, diikuti Latihan Solo dan Game Lain.
+- **🎡 Putar Acak**: roda memilih mapel → bab → cara belajar → aturan main. Bisa dibatasi per kelas/mapel, dan setiap tahap bisa diputar ulang.
+- **🏃 Maraton**: banyak ronde, dan tiap ronde berganti bab serta mapel sampai semua mapel kebagian. Mode solo, lawan bot, 1 perangkat, atau online. Mapel, kelas, jumlah ronde (sebanyak mapel/7/10/14/21), game (khas/campur/satu game), aturan, jumlah soal, dan waktu bisa diatur. Poin per ronde 10/7/5/4/3/2/1.
+- **13 dunia permainan** untuk 104 game khas: Panjat Lantai, Jalur Ekspedisi, Rakit Koleksi, Pertahanan Benteng, Pasar Bergerak, Kebun Tumbuh, Rebut Petak, Meja Detektif, Neraca Seimbang, Lawan Bos, Roda Siklus, Rebut Dukungan, dan Situs Galian. Jawaban benar memberi aksi di dunia itu, bukan sekadar poin balapan.
+- **Kostum diperbanyak**: 34 model rambut (mullet, wolf cut, curtain, two-block, butterfly, dll.), 32 atasan, 27 penutup kepala, 23 aksesoris, 56 latar, palet hingga 84 warna, dan pemilih **🎨 warna bebas**.
+- **📘 Buku panduan PDF** bergambar (tampilan HP & laptop): [`public/panduan.pdf`](public/panduan.pdf).
+
 ## 🧠 Soal HOTS (450 soal)
 
 Setiap bab (114 bab) punya **5 soal HOTS** (level C4–C6: analisis, evaluasi, penalaran) di samping kuis biasa. Buka bab, lalu pilih **🧠 Tantangan HOTS** (`#/hots/<id-bab>`).

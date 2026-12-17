@@ -869,10 +869,25 @@
   function makeGame(def, gen, cfg = {}) {
     const [id, name, icon, goal, col, story, tw0 = "race"] = def;
     const alive = (st, p) => st.tw !== "nyawa" || (st.lives[p.id] ?? 3) > 0;
+    const WD = () => (window.DUNIA && DUNIA.of(id)) || null;
+    const wlog = (st, m) => { if (!m) return; st.wlast = m; st.log.unshift(m); st.log = st.log.slice(0, 6); };
+    function wApply(st, i) {
+      const D = WD(), P = st.wp; if (!D || !P) return;
+      if (!P.c.some((c) => c.i === i)) i = P.c[0].i;
+      st.wp = null;
+      try { wlog(st, D.W.apply(st, st.w, P.pid, i, P.lv)); } catch (e) { console.error(e); }
+    }
+    function advance(st) {
+      const D = WD();
+      st.k++;
+      if (D && D.W.round && st.k % st.players.length === 0 && st.k < st.n * st.players.length) { try { wlog(st, D.W.round(st, st.w)); } catch (e) { console.error(e); } }
+      if (st.k >= st.n * st.players.length) finish(st); else nextTurn(st);
+    }
     const who = (st) => (st.phase === "steal" ? st.players.find((p) => p.id === st.stealer) : turnOf(st));
     const last = (st) => st.k + 1 >= st.n * st.players.length;
     function finish(st) {
       if (st.tw === "nyawa") st.players.forEach((p) => { if ((st.lives[p.id] ?? 3) > 0) st.totals[p.id] = tot(st, p.id) + 15; });
+      const D = WD(); if (D && st.w && D.W.final && !st.wfin) { try { st.wfin = D.W.final(st, st.w) || " "; } catch (e) { console.error(e); } }
       st.phase = "final";
     }
     function nextTurn(st) {
@@ -896,6 +911,8 @@
       st.streak[w.id] = sk; st.totals[w.id] = Math.max(0, tot(st, w.id) + pts); if (ok) st.right[w.id] = (st.right[w.id] || 0) + 1;
       st.res = { ok, frac: fr, v, pts, who: w.id, wn: w.name, timeout: late, bet: st.tw === "taruhan" ? st.bet : 0 };
       if (!ok && st.tw === "nyawa") { st.lives[w.id] = (st.lives[w.id] ?? 3) - 1; st.res.life = st.lives[w.id]; }
+      const D = WD();
+      if (D && st.w) { try { const g = D.W.grant(st, st.w, w.id, ok, st.plv); if (g && g.c && g.c.length) st.wp = { pid: w.id, ask: g.ask, c: g.c, board: g.board, lv: g.lv || st.plv }; else if (g && g.note) wlog(st, g.note); } catch (e) { console.error(e); } }
       st.log.unshift(`${ok ? "✅" : late ? "⏰" : fr >= 0.5 ? "🟡" : "❌"} ${w.name} ${pts ? (pts > 0 ? "+" : "") + pts : ""} (${LVN[st.plv]})`); st.log = st.log.slice(0, 6);
       if (!ok && st.tw === "rebut" && st.players.length > 1) {
         const i0 = st.players.indexOf(w), nx = st.players[(i0 + 1) % st.players.length];
@@ -915,7 +932,11 @@
         { id: "lv", label: "Tingkat soal", def: "naik", choices: [["naik", "Makin sulit tiap ronde"], ["1", "🟢 Mudah saja"], ["2", "🟡 Sedang saja"], ["3", "🔴 Sulit saja"]] },
         { id: "tw", label: "Mode permainan", def: tw0, choices: Object.entries(TW).map(([k, v]) => [k, v[0] + (k === tw0 ? " (khas)" : "")]) }
       ]; },
-      init(players, chId, o) { return { players, chId, n: +o.n || 5, sec: +o.sec || (cfg.math ? 75 : 60), lv: o.lv || "naik", tw: TW[o.tw] ? o.tw : tw0, k: 0, phase: "intro", totals: {}, streak: {}, right: {}, lives: {}, help: {}, used: [], pz: null, res: null, log: [] }; },
+      init(players, chId, o) {
+        const st = { players, chId, n: +o.n || 5, sec: +o.sec || (cfg.math ? 75 : 60), lv: o.lv || "naik", tw: TW[o.tw] ? o.tw : tw0, k: 0, phase: "intro", totals: {}, streak: {}, right: {}, lives: {}, help: {}, used: [], pz: null, res: null, log: [], w: null, wp: null };
+        const D = WD(); if (D) { try { st.w = D.W.init(st, U.ch(chId), D.t); } catch (e) { console.error(e); st.w = null; } }
+        return st;
+      },
       isOver: (st) => st.phase === "final",
       reduce(st, a, from) {
         const H = isHostAct(st, from), cur = turnOf(st), w = who(st);
@@ -928,7 +949,8 @@
           if (a.t === "hint" && hp.hint > 0 && !st.hint) { hp.hint--; st.hint = makeHint(st.pz); }
         } else if (a.type === "answer" && live && isW) { const late = Date.now() > st.ends + 1500; settle(st, w, a.v, late ? 0 : grade(st.pz, a.v), late); }
         else if (a.type === "timeout" && live && Date.now() >= st.ends - 1000) settle(st, w, null, 0, true);
-        else if (a.type === "next" && st.phase === "res" && (H || from === cur.id || (st.res && st.res.steal && from === st.res.steal.who))) { st.k++; if (st.k >= st.n * st.players.length) finish(st); else nextTurn(st); }
+        else if (a.type === "wact" && st.phase === "res" && st.wp && (!from || from === st.wp.pid || (H && (st.bots || {})[st.wp.pid]))) { wApply(st, +a.i); advance(st); }
+        else if (a.type === "next" && st.phase === "res" && (H || from === cur.id || (st.res && st.res.steal && from === st.res.steal.who))) { if (st.wp) { const D = WD(); let bi = st.wp.c[0].i; try { bi = D.W.bot(st, st.w, st.wp.pid, 0.6, st.wp); } catch (e) {} wApply(st, bi); } advance(st); }
         return st;
       },
       render(root, st, ctx) {
@@ -936,11 +958,11 @@
         let body = "";
         if (st.phase === "intro") {
           body = `<div class="card medan-intro mintro" style="--mc:${col}"><div class="mi-icon">${icon}</div><h2>${name}</h2><p class="story">${story}</p>
-            <ul class="rules"><li>🎮 Mode: <b>${TW[st.tw][0]}</b>. ${TW[st.tw][1]}</li><li>🔁 Bergiliran: tiap pemain ${st.n} soal. ${st.lv === "naik" ? "Ronde awal 🟢 mudah, lalu 🟡 sedang, dan akhirnya 🔴 sulit." : `Tingkat: ${LVN[+st.lv]}.`}</li><li>⭐ Poin: 🟢 10 · 🟡 15 · 🔴 20, + bonus kecepatan & beruntun. Jawaban sebagian benar tetap dapat poin sebagian.</li><li>🃏 Tiap pemain punya kartu bantuan: 💡 Petunjuk ×1 dan ⏳ +30 detik ×1.</li><li>♾️ Soal diacak dari bank khas bab ini, dan setiap soal disertai pembahasan.</li>${cfg.math ? "<li>✍️ Siapkan kertas coretan. Jawaban pecahan boleh ditulis 3/4 atau 0,75.</li>" : ""}</ul>
+            <ul class="rules">${WD() ? `<li>${WD().icon} <b>Dunia ${esc(WD().t.name)}:</b> ${esc(WD().how)}</li>` : ""}<li>🎮 Mode: <b>${TW[st.tw][0]}</b>. ${TW[st.tw][1]}</li><li>🔁 Bergiliran: tiap pemain ${st.n} soal. ${st.lv === "naik" ? "Ronde awal 🟢 mudah, lalu 🟡 sedang, dan akhirnya 🔴 sulit." : `Tingkat: ${LVN[+st.lv]}.`}</li><li>⭐ Poin: 🟢 10 · 🟡 15 · 🔴 20, + bonus kecepatan & beruntun. Jawaban sebagian benar tetap dapat poin sebagian.</li><li>🃏 Tiap pemain punya kartu bantuan: 💡 Petunjuk ×1 dan ⏳ +30 detik ×1.</li><li>♾️ Soal diacak dari bank khas bab ini, dan setiap soal disertai pembahasan.</li>${cfg.math ? "<li>✍️ Siapkan kertas coretan. Jawaban pecahan boleh ditulis 3/4 atau 0,75.</li>" : ""}</ul>
             ${hostOK(ctx) ? `<button class="btn big" data-act="start">${icon} Mulai!</button>` : waitMsg("Menunggu host memulai…")}</div>`;
         } else if (st.phase === "final") {
           const best = [...st.players].sort((a, b) => tot(st, b.id) - tot(st, a.id))[0];
-          body = `<div class="card win"><div class="big-emoji">${goal}</div><h2>${esc(best.name)} juara ${name}!</h2><p>${st.players.map((p) => `${esc(p.name)}: ${st.right[p.id] || 0} benar${st.tw === "nyawa" ? ` · ${(st.lives[p.id] ?? 3) > 0 ? "bertahan ❤️ +15" : "tersingkir"}` : ""}`).join(" · ")}</p></div>${st.players.length > 1 ? finalPyr(st) : ""}`;
+          body = `<div class="card win"><div class="big-emoji">${goal}</div><h2>${esc(best.name)} juara ${name}!</h2>${st.wfin && st.wfin.trim() ? `<p class="wfin">${st.wfin}</p>` : ""}<p>${st.players.map((p) => `${esc(p.name)}: ${st.right[p.id] || 0} benar${st.tw === "nyawa" ? ` · ${(st.lives[p.id] ?? 3) > 0 ? "bertahan ❤️ +15" : "tersingkir"}` : ""}`).join(" · ")}</p></div>${st.players.length > 1 ? finalPyr(st) : ""}`;
         } else {
           const r = Math.floor(st.k / st.players.length) + 1, steal = st.phase === "steal";
           body = `<div class="turn-banner mtb" style="--mc:${col}">${U.av(steal ? w : cur, 1)}<div><div class="tb-small">${steal ? "⚡ REBUTAN" : `Ronde ${r}/${st.n}`} · ${LVN[st.plv]} · ${KIND[st.pz.k] || ""}${(st.streak[cur.id] || 0) >= 2 && !steal ? ` · 🔥 ${st.streak[cur.id]}` : ""}${st.bet > 1 && !steal ? ` · 🎰 ×${st.bet}` : ""}</div><div class="tb-name">${esc((steal ? w : cur).name)}${ctx.me === (steal ? w : cur).id ? " (kamu)" : ""}</div></div>${st.phase === "play" || steal ? timer(st.ends, 1) : ""}</div>`;
@@ -953,10 +975,14 @@
             body += `${steal ? `<div class="tag">⚡ ${esc(cur.name)} belum tepat. ${esc(w.name)} boleh merebut untuk setengah poin!</div>` : ""}<div class="card mcard">${puzzleUI(st.pz, st, mine, U_)}${helps}${!mine ? waitMsg(`${esc(w.name)} sedang berpikir… ikut pikirkan jawabannya!`) : ""}</div>`;
           } else {
             const ctl = hostOK(ctx) || ctx.me === cur.id || (st.res && st.res.steal && ctx.me === st.res.steal.who);
-            body += `<div class="card mcard">${resultUI(st.pz, st.res)}</div><div class="center">${ctl ? `<button class="btn big" data-act="next">${last(st) ? "🏁 Lihat hasil" : "Soal berikutnya ➜"}</button>` : waitMsg("Menunggu lanjut…")}</div>`;
+            const P = st.wp, pm = P && can(ctx, P.pid);
+            const wpanel = P ? `<div class="card wact" style="--mc:${col}"><h4>🕹️ ${esc(P.pid === cur.id ? cur.name : "")}: ${esc(P.ask)}</h4>${pm ? (P.board ? `<p class="small muted">👆 Pilih langsung di papan dunia di atas.</p>` : `<div class="wact-b">${P.c.map((c) => `<button class="btn ghost" data-act="wact" data-i="${c.i}"><b>${esc(c.l)}</b>${c.s ? `<small>${esc(c.s)}</small>` : ""}</button>`).join("")}</div>`) : waitMsg(`${esc(U.pname(st, P.pid))} sedang memilih langkah di dunia game…`)}</div>` : "";
+            body += `${P ? wpanel : ""}<div class="card mcard">${resultUI(st.pz, st.res)}</div><div class="center">${P ? (ctl && !pm ? `<button class="btn ghost sm" data-act="next">Lewati pilihan ➜</button>` : "") : ctl ? `<button class="btn big" data-act="next">${last(st) ? "🏁 Lihat hasil" : "Soal berikutnya ➜"}</button>` : waitMsg("Menunggu lanjut…")}</div>`;
           }
         }
-        layout(root, `${lane(st, ctx)}${body}`, `<h4>${icon} Skor</h4>${board(st, ctx, { cur: st.phase === "final" ? null : cur.id })}${st.log.length ? `<div class="log small">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="legend">${TW[st.tw][0]} · Poin: 🟢 10 · 🟡 15 · 🔴 20 + bonus</div>`);
+        const D = WD();
+        const wview = D && st.w ? `<div class="wbox${["play", "steal", "bet"].includes(st.phase) ? " mini" : ""}" style="--mc:${col}"><div class="wbox-h"><span>${D.icon}</span><b>${esc(D.t.name)}</b><small>${esc(D.W.name)}</small><details class="wbox-i"><summary>Cara main</summary><p>${esc(D.how)}</p></details></div><div class="wbox-body">${D.W.view(st, st.w, ctx, st.wp ? { ...st.wp, mine: can(ctx, st.wp.pid) && st.phase === "res" } : null)}</div>${st.wlast && st.phase !== "intro" ? `<div class="wlast">${esc(st.wlast)}</div>` : ""}</div>` : "";
+        layout(root, `${wview || lane(st, ctx)}${body}`, `<h4>${icon} Skor</h4>${board(st, ctx, { cur: st.phase === "final" ? null : cur.id })}${st.log.length ? `<div class="log small">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="legend">${TW[st.tw][0]} · Poin: 🟢 10 · 🟡 15 · 🔴 20 + bonus</div>`);
         /* input keypad / keyboard */
         const ins = root.querySelectorAll(".min");
         ins.forEach((inp) => {
@@ -1002,6 +1028,8 @@
       },
       bot(st, pid, p) {
         const cur = turnOf(st);
+        if (st.phase === "res" && st.wp && st.wp.pid === pid) { const D = WD(); let i = st.wp.c[0].i; try { i = D.W.bot(st, st.w, pid, p, st.wp); } catch (e) { console.error(e); } return { a: { type: "wact", i }, d: 1700 }; }
+        if (st.phase === "res" && st.wp) return null;
         if (st.phase === "bet" && cur.id === pid) return { a: { type: "bet", i: p > 0.8 ? 3 : p > 0.55 ? 2 : 1 }, d: 1400 };
         if ((st.phase === "play" && cur.id === pid) || (st.phase === "steal" && st.stealer === pid)) {
           const key = pid + ":" + st.k + ":" + st.uid + st.phase, pp = Math.max(0.2, p - (st.plv - 1) * 0.07), knows = botRand(key) < pp;
