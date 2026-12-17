@@ -123,6 +123,7 @@ server.js                server opsional tanpa dependensi
 Workflow `publish.yml` memeriksa DNS **ipseru.com** setiap kali deploy dan setiap hari. Bila semua record A sudah mengarah ke GitHub Pages, file `CNAME` dipasang otomatis dan situs pindah ke https://ipseru.com. Selama DNS belum siap, situs tetap di github.io, jadi tidak ada tautan rusak.
 
 Yang perlu dilakukan pemilik domain (sekali saja):
+0. **Settings → Pages → Build and deployment**: pilih *Deploy from a branch* → **gh-pages** / **(root)**. Workflow menerbitkan aplikasi ke branch itu. Bila sumbernya `main`, halaman `index.html` di root hanya meneruskan ke `public/`.
 1. Pastikan domain **ipseru.com** sudah dibeli/terdaftar atas nama Anda (registrar mana pun: Niagahoster, Rumahweb, Namecheap, Cloudflare, dll.).
 2. Di panel DNS registrar, buat record berikut (hapus record A/AAAA lama untuk `@` dan `www`):
 
