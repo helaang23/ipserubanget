@@ -59,7 +59,8 @@
     "ekodasar", "sistemeko", "pelaku", "pasar", "lembagakeu", "moneter", "fiskal", "pendapatan", "pertumbuhan", "kemiskinan", "tenagakerja", "digital", "perdagangan", "akuntansi", "koperasi",
     "pancasila", "uud", "sistempem", "lembaga", "pemilu", "hakwajib", "ham", "hukum", "otonomi", "nkri", "integrasi", "hubint",
     "petaideologi", "liberalisme", "konservatisme", "kapitalisme", "sosialisme", "komunisme", "nasionalisme", "fasisme", "anarkisme", "feminisme", "ekologisme", "ideologiagama", "republikpopulisme", "perangdingin", "pancasilaideologi",
-    "konsepsejarah", "praaksara", "kerajaan", "nabi", "khulafaur", "umayyah", "andalusia", "abbasiyah", "tigakerajaan", "pembaruan", "islamindo", "kerajaanislam", "kolonial", "pergerakan", "islammodern", "jepang", "dunia", "proklamasi", "reformasi", "intl"
+    "konsepsejarah", "praaksara", "kerajaan", "nabi", "khulafaur", "umayyah", "andalusia", "abbasiyah", "tigakerajaan", "pembaruan", "islamindo", "kerajaanislam", "kolonial", "pergerakan", "islammodern", "jepang", "dunia", "proklamasi", "reformasi", "intl",
+    "mexpo", "mbaris", "mspl", "mtidak", "mkuadrat", "mtrigo", "mvektor", "mstat", "mpeluang", "mfungsi", "mling", "mpoli", "mmatriks", "mproglin", "mtrans", "minduksi", "mlimit", "mturunan", "mintegral", "mlogika", "mcacah", "mruang", "muang", "mkompleks"
   ];
   const pos = (id) => { const i = ORDER.indexOf(id); return i < 0 ? 999 : i; };
   CONTENT.chapters.sort((a, b) => pos(a.id) - pos(b.id));

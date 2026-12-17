@@ -841,3 +841,72 @@ input:focus, select:focus { box-shadow: 0 0 0 4px #8b5cf622; }
 .game-card.hots-card h3,.game-card.hots-card p,.game-card.hots-card .gc-pl{color:#fff}
 .game-card.hots-card .gc-pl{opacity:.85}
 .game-card.hots-card .btn{background:#ffd34d;color:#2b1d5c}
+
+/* ================= MATEMATIKA: mini game ================= */
+.mintro { --mc: var(--pri); }
+.mlanes { display: grid; gap: 6px; margin: 10px 0; }
+.mlane { display: grid; grid-template-columns: minmax(90px, 150px) 1fr 44px; align-items: center; gap: 8px; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 5px 10px; }
+.mlane.cur { border-color: var(--mc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc) 18%, transparent); }
+.mln { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .82rem; }
+.mln b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mln svg, .mln .av { width: 28px; height: 28px; flex: none; }
+.mlt { position: relative; height: 30px; border-radius: 99px; background: repeating-linear-gradient(90deg, #f1f5f9 0 14px, #e2e8f0 14px 16px); overflow: hidden; }
+.mlt i { position: absolute; top: 50%; transform: translate(0, -50%); font-style: normal; font-size: 1.25rem; transition: left .6s cubic-bezier(.3, 1.4, .5, 1); }
+.mlg { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; }
+.mls { text-align: right; font-family: var(--fd); font-size: 1.05rem; color: var(--mc); }
+.mtb { border-left: 6px solid var(--mc); }
+.mcard { padding: 16px; }
+.mq { font-size: 1.04rem; font-weight: 600; line-height: 1.6; margin-bottom: 10px; overflow-wrap: anywhere; }
+.mexpr { display: block; margin: 8px auto 4px; padding: 10px 14px; background: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 12px; font: 700 1.12rem/1.7 "Cambria Math", "STIX Two Math", Georgia, serif; text-align: center; overflow-x: auto; }
+span.mexpr { display: inline-block; margin: 2px; padding: 2px 8px; font-size: 1rem; }
+.mlist { margin: 8px 0; padding: 10px 14px; background: #f8fafc; border-left: 4px solid var(--pri2); border-radius: 10px; font: 600 1.02rem/1.9 "Cambria Math", Georgia, serif; overflow-x: auto; }
+.mtab { border-collapse: collapse; margin: 8px auto; font-size: .95rem; }
+.mtab th, .mtab td { border: 1.5px solid #cbd5e1; padding: 5px 10px; text-align: center; }
+.mtab th { background: #eef2ff; }
+.mfr { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .9em; line-height: 1.15; margin: 0 2px; }
+.mfr > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 3px; }
+.mfr > span:last-child { padding: 0 3px; }
+.mmat { display: inline-flex; vertical-align: middle; margin: 2px 4px; }
+.mmb { display: inline-grid; grid-template-columns: repeat(2, auto); gap: 2px 12px; padding: 4px 8px; border-left: 2.5px solid currentColor; border-right: 2.5px solid currentColor; border-radius: 8px; }
+.mmb i { font-style: normal; text-align: center; min-width: 1.4em; }
+.mmat.big { display: flex; justify-content: center; margin: 10px 0; }
+.mmat.big .mmb { gap: 8px; padding: 8px 12px; border-width: 4px; border-radius: 14px; }
+.mcell { width: 76px; text-align: center; font: 700 1.2rem var(--fb); padding: 9px 4px; }
+.mcell.on { border-color: var(--pri); box-shadow: 0 0 0 3px #ede9fe; }
+.mans { display: flex; justify-content: center; margin: 8px 0; }
+.min { max-width: 260px; text-align: center; font: 700 1.3rem var(--fb); caret-color: transparent; }
+.mkp { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; max-width: 340px; margin: 8px auto 0; }
+.mk { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 12px 0; font: 800 1.2rem var(--fb); color: var(--ink); cursor: pointer; box-shadow: 0 3px 0 var(--line); touch-action: manipulation; user-select: none; }
+.mk:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.mk.fn { background: #f1f5f9; color: #475569; }
+.mk.ok { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 3px 0 #166534; font-size: 1rem; }
+.mplot { display: block; width: 100%; max-width: 420px; margin: 8px auto; background: #fff; border-radius: 12px; border: 2px solid var(--line); touch-action: manipulation; }
+.mplot .gl { stroke: #e2e8f0; stroke-width: 1; }
+.mplot .ax { stroke: #475569; stroke-width: 1.8; }
+.mplot .tk { font: 600 10px var(--fb); fill: #64748b; text-anchor: middle; }
+.mplot .axl { font: italic 700 13px Georgia, serif; fill: #334155; }
+.mplot .fnl { stroke: #7c3aed; stroke-width: 2.6; fill: none; }
+.mplot .vl { font: 800 13px var(--fb); }
+.mplot .hit { fill: transparent; cursor: pointer; }
+.mplot .hit:hover { fill: rgba(124, 58, 237, .14); }
+.mplot .sel { fill: rgba(124, 58, 237, .25); stroke: #7c3aed; stroke-width: 2.5; pointer-events: none; }
+.mplot .selok { fill: rgba(22, 163, 74, .25); stroke: var(--ok); stroke-width: 2.5; }
+.mplot .selbad { fill: rgba(220, 38, 38, .2); stroke: var(--bad); stroke-width: 2.5; }
+.mplot .ansr { fill: none; stroke: var(--ok); stroke-width: 3; stroke-dasharray: 4 3; }
+.mplot-bar { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.mchips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+.mchip { min-width: 50px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font: 800 1.05rem var(--fb); color: var(--ink); cursor: pointer; }
+.mchip.on { background: var(--pri); border-color: var(--pri); color: #fff; transform: translateY(-2px); box-shadow: 0 3px 0 #4c1d95; }
+.mseq { margin: 8px 0; padding: 10px 14px 10px 34px; background: #f0fdf4; border: 2px dashed #86efac; border-radius: 12px; min-height: 44px; }
+.mseq li { margin: 3px 0; font-weight: 600; }
+.mord { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 8px 0; }
+.mord .hcard { width: auto; min-height: 0; flex: 1 1 140px; max-width: 260px; }
+.mex { margin-top: 10px; padding: 12px 14px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 12px; font-size: .93rem; line-height: 1.6; overflow-wrap: anywhere; }
+.mcube { display: block; width: 100%; max-width: 330px; margin: 6px auto; }
+.mcl { font: 800 14px var(--fb); fill: #334155; }
+@media (max-width: 560px) {
+  .mlane { grid-template-columns: 92px 1fr 36px; padding: 4px 8px; }
+  .mq { font-size: .98rem; }
+  .mk { padding: 13px 0; }
+  .mcell { width: 64px; }
+}

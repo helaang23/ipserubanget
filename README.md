@@ -1,4 +1,4 @@
-# 🔺 IPSeru! — Belajar IPS, PPKn, Sejarah & Ideologi SMA Lewat Game
+# 🔺 IPSeru! — Belajar IPS, PPKn, Sejarah, Ideologi & Matematika SMA Lewat Game
 
 **▶️ Main sekarang: https://helaang23.github.io/ipserubanget/**
 
@@ -6,15 +6,15 @@
 
 ## 🧠 Soal HOTS (450 soal)
 
-Setiap bab (90 bab) punya **5 soal HOTS** (level C4–C6: analisis, evaluasi, penalaran) di samping kuis biasa. Buka bab, lalu pilih **🧠 Tantangan HOTS** (`#/hots/<id-bab>`).
+Setiap bab (114 bab) punya **5 soal HOTS** (level C4–C6: analisis, evaluasi, penalaran) di samping kuis biasa. Buka bab, lalu pilih **🧠 Tantangan HOTS** (`#/hots/<id-bab>`).
 - Soal berupa studi kasus, data, sebab-akibat, dan perbandingan konsep. Pengecoh dibuat sama masuk akalnya.
 - Posisi jawaban benar diacak merata (A/B/C/D). Panjang pilihan diseimbangkan: jawaban benar hanya menjadi pilihan terpanjang di sekitar 18% soal, jadi trik "pilih yang paling panjang" tidak berlaku.
 - Setiap soal disertai pembahasan. Skor HOTS terbaik tercatat di kepala bab dan di tabel Profil.
 - Soal HOTS juga muncul di game multipemain pada level **Sulit** dan di LCC.
 
-IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, dan Ideologi; tersedia **mode melawan bot** (Mudah, Sedang, Sulit, Adaptif) di 8 game dan **🏆 LCC (Lomba Cerdas Cermat)** dengan bel, semuanya bisa offline. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
+IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, Ideologi, dan **Matematika**; tersedia **mode melawan bot** (Mudah, Sedang, Sulit, Adaptif) di 8 game dan **🏆 LCC (Lomba Cerdas Cermat)** dengan bel, semuanya bisa offline. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
 
-## Isi: 90 bab, 6 kategori
+## Isi: 114 bab, 7 kategori
 
 | Mapel | Jumlah | Bab (ikon = game khas) |
 |---|---|---|
@@ -24,6 +24,37 @@ IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materiny
 | 🏛️ PPKn | 12 | Pancasila: Perumusan & Pengamalan 🕰️ · UUD 1945, Amandemen & Hierarki Hukum ⛏️ · Bentuk Negara & Sistem Pemerintahan Dunia 🔎 · Lembaga Negara & Sistem Pemerintahan 🏛️ · Pemilu & Demokrasi 🗳️ · Hak & Kewajiban Warga Negara ⚖️ · Hak Asasi Manusia ⚖️ · Sistem Hukum & Peradilan ⚖️ · Otonomi Daerah 🃏 · Wawasan Nusantara & Bela Negara 🗣️ · Integrasi Nasional & Ancaman 🛡️ · Hubungan & Organisasi Internasional 🗺️ |
 | 📜 Sejarah | 20 | Konsep Dasar Ilmu Sejarah ⚡ · Zaman Praaksara ⛏️ · Kerajaan Hindu-Buddha & Islam 🗣️ · Dakwah Nabi Muhammad SAW: Makkah & Madinah 🕰️ · Khulafaur Rasyidin 🗺️ · Dinasti Umayyah (Damaskus) 🗺️ · Islam di Andalusia (Spanyol) 🗣️ · Dinasti Abbasiyah: Zaman Keemasan ⛏️ · Tiga Kerajaan Besar: Usmani, Safawi, Mughal ⚖️ · Kemunduran & Pembaruan Islam 🧠 · Masuknya Islam ke Nusantara & Wali Songo 🗣️ · Kerajaan-Kerajaan Islam di Nusantara 🗺️ · Kolonialisme & Perlawanan 🛡️ · Pergerakan Nasional 🕰️ · Perkembangan Islam di Indonesia Modern 🕰️ · Pendudukan Jepang di Indonesia 🕰️ · Revolusi Dunia & Perang Dunia 🕰️ · Proklamasi & Revolusi Kemerdekaan 🔐 · Orde Lama, Orde Baru & Reformasi 🕰️ · Indonesia dalam Perdamaian Dunia 🕰️ |
 | 💡 Ideologi | 15 | Pengertian, Fungsi & Peta Ideologi ⚡ · Liberalisme 🔎 · Konservatisme 🕰️ · Kapitalisme & Neoliberalisme 🏙️ · Sosialisme & Sosial Demokrasi 🔎 · Marxisme & Komunisme 🕰️ · Nasionalisme 🔎 · Fasisme, Nazisme & Totalitarianisme ⚡ · Anarkisme & Libertarianisme 🕵️ · Feminisme & Kesetaraan Gender 🕰️ · Ekologisme & Politik Hijau 🧠 · Agama dalam Ideologi Politik ⚡ · Republikanisme, Monarkisme & Populisme 🏆 · Perang Dingin: Pertarungan Ideologi Dunia 🗺️ · Pancasila sebagai Ideologi Terbuka 🏆 |
+
+### ➗ Matematika: 24 bab, 24 mini game khas
+
+Semua bab Matematika SMA kelas X–XII (wajib dan tingkat lanjut). Setiap bab punya game khas sendiri. Soal game **dibangkitkan acak** sehingga tidak pernah habis. Tingkatnya naik dari 🟢 mudah ke 🟡 sedang lalu 🔴 sulit, dan setiap soal disertai pembahasan. Jawaban diisi lewat keypad, dengan mengetuk titik di grafik, memilih chip, menyusun langkah, atau mengisi sel matriks. Game bisa dimainkan sendiri, melawan bot, di satu perangkat, atau online.
+
+| Bab | Game khas |
+|---|---|
+| Eksponen & Logaritma | 🚀 Roket Pangkat |
+| Barisan & Deret | 🧱 Menara Pola |
+| Sistem Persamaan Linear | 🛒 Belanja Rahasia |
+| Pertidaksamaan & Nilai Mutlak | 🚓 Patroli Garis Bilangan |
+| Persamaan & Fungsi Kuadrat | 🏀 Tembak Parabola |
+| Trigonometri | 📐 Menara Pengintai |
+| Vektor | 🧭 Navigasi Kapal |
+| Statistika | 📊 Detektif Data |
+| Peluang | 🎲 Kasino Kelas |
+| Fungsi, Komposisi & Invers | ⚙️ Mesin Fungsi |
+| Persamaan Lingkaran | ⭕ Radar Lingkaran |
+| Polinomial (Suku Banyak) | 🧮 Pemburu Akar |
+| Matriks | 🔲 Kode Matriks |
+| Program Linear | 🏭 Pabrik Untung |
+| Transformasi Geometri | 🪞 Cermin Ajaib |
+| Induksi Matematika | 🧩 Domino Induksi |
+| Limit Fungsi | 🔭 Teleskop Limit |
+| Turunan (Diferensial) | 🎢 Roller Coaster Gradien |
+| Integral | 🏞️ Petak Luas |
+| Logika Matematika | 🔌 Saklar Logika |
+| Kaidah Pencacahan | 🔐 Pembobol Gembok |
+| Geometri Ruang (Dimensi Tiga) | 🧊 Laba-laba Kubus |
+| Matematika Keuangan | 💸 Juragan Tabungan |
+| Bilangan Kompleks | 🌀 Peta Bilangan Kompleks |
 
 Bab sejarah Islam mencakup dakwah Nabi, Khulafaur Rasyidin, Umayyah, Andalusia, Abbasiyah, Usmani–Safawi–Mughal, pembaruan Islam, Wali Songo, kerajaan Islam Nusantara, hingga Islam di Indonesia modern. Bab Ideologi membahas latar belakang, konsep, ragam aliran, dan tokoh setiap ideologi (liberalisme, konservatisme, kapitalisme/neoliberalisme, sosialisme, komunisme, nasionalisme, fasisme/totalitarianisme, anarkisme/libertarianisme, feminisme, ekologisme, ideologi berbasis agama, republikanisme/monarkisme/populisme), Perang Dingin, dan Pancasila sebagai ideologi terbuka. Bab PPKn mencakup **Bentuk Negara & Sistem Pemerintahan Dunia** (monarki absolut/konstitusional, presidensial, parlementer, semi-presidensial, kolegial Swiss, teokrasi, satu partai, beserta contoh negaranya).
 

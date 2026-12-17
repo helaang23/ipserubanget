@@ -32,6 +32,7 @@
     Profile.save();
   });
   const TITLES = ["Pengamat Pemula", "Penjelajah Sosial", "Analis Muda", "Peneliti Lapangan", "Pakar IPS", "Begawan IPS"];
+  window.toast = (m) => toast(m);
   function toast(msg) {
     const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.classList.add("show"), 10);
@@ -90,7 +91,7 @@
     <section class="hero">
       <div class="hero-txt">
         <h1>Belajar IPS jadi <span class="hl">seru</span>, <span class="hl2">mendalam</span>, dan <span class="hl3">nyata</span>.</h1>
-        <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi. Setiap bab punya <b>game khas</b> yang meniru konsepnya: ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah, ⚡ kuis kilat live, 🔎 tebak sistem pemerintahan, serta materi ideologi dunia. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
+        <p>Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Ideologi, dan kini <b>Matematika</b>. Setiap bab punya <b>game khas</b> yang meniru konsepnya: 🚀 roket eksponen, 🎢 roller coaster turunan, 🔐 gembok pencacahan, ⛰️ menambang lapisan batuan & batubara, 🏙️ jadi saudagar properti Nusantara, 🗺️ merebut wilayah, ⚡ kuis kilat live, 🔎 tebak sistem pemerintahan, serta materi ideologi dunia. Main sendiri offline melawan bot adaptif atau ikut LCC; bersama teman tersedia game lokal dan online lewat tautan, lengkap dengan 🎧 voice call dan 💬 obrolan.</p>
         <div class="hero-cta"><a class="btn big" href="#/bab/stratifikasi">🔺 Coba Roleplay Stratifikasi</a><a class="btn big ghost" href="#/online">🌐 Main Online + Voice</a><a class="btn big" href="#/arena">🤖 Lawan Bot</a><a class="btn big ghost" href="#/lcc">🏆 LCC</a></div>
         <a class="kar-cta" href="#/karakter">${U.av({ name: name || "?", c: 4, av: Profile.d.av }, 1)}<span><b>${Profile.d.av ? "Ubah karaktermu" : "Buat karaktermu!"}</b><small>Rambut, baju, celana, hijab, aksesoris, dan lainnya</small></span>✏️</a>
         ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Siapa namamu?" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}

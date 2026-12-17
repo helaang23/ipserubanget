@@ -7,8 +7,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon.svg">
   <title>IPSeru! — Belajar IPS Lewat Game</title>
-  <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 90 bab IPS, PPKn, Sejarah, dan Ideologi. Mencakup liberalisme, konservatisme, kapitalisme, sosialisme, komunisme, nasionalisme, fasisme, anarkisme, libertarianisme, feminisme, ekologi politik, demokrasi Kristen, Islamisme, populisme, republikanisme, monarkisme, dan Pancasila. Setiap bab punya materi, glosarium, kuis, game, dan mini game Asah Otak. Main sendiri offline, melawan bot adaptif, LCC, bersama di satu perangkat, atau online.">
-  <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi lewat game. 90 bab, termasuk materi ideologi dan tokohnya, bot adaptif, Lomba Cerdas Cermat, mini game, serta mode offline dan online.">
+  <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 114 bab IPS, PPKn, Sejarah, Ideologi, dan Matematika (24 bab dengan 24 mini game matematika). Mencakup liberalisme, konservatisme, kapitalisme, sosialisme, komunisme, nasionalisme, fasisme, anarkisme, libertarianisme, feminisme, ekologi politik, demokrasi Kristen, Islamisme, populisme, republikanisme, monarkisme, dan Pancasila. Setiap bab punya materi, glosarium, kuis, game, dan mini game Asah Otak. Main sendiri offline, melawan bot adaptif, LCC, bersama di satu perangkat, atau online.">
+  <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Ideologi, dan Matematika lewat game. 114 bab, termasuk materi ideologi dan tokohnya, bot adaptif, Lomba Cerdas Cermat, mini game, serta mode offline dan online.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔺</text></svg>">
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
@@ -22,7 +22,7 @@
   </header>
   <main id="app"></main>
   <nav class="tabbar" aria-label="Navigasi utama"><a href="#/" data-tb="home"><i>🏠</i>Beranda</a><a href="#/arena" data-tb="arena"><i>🤖</i>Lawan Bot</a><a href="#/lcc" data-tb="lcc"><i>🏆</i>LCC</a><a href="#/online" data-tb="online"><i>🌐</i>Online</a><a href="#/profil" data-tb="profil"><i>👤</i>Profil</a></nav>
-  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, dan Ideologi SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.<span class="apk-dl"> · <a href="https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk" rel="noopener">📱 Unduh APK Android (offline)</a></span></footer>
+  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Ideologi, dan Matematika SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.<span class="apk-dl"> · <a href="https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk" rel="noopener">📱 Unduh APK Android (offline)</a></span></footer>
   <script>if (location.protocol === "file:") document.querySelectorAll(".apk-dl").forEach(function (e) { e.remove(); });</script>
   <script src="js/polyfill.js"></script>
   <script src="js/content.js"></script>
@@ -37,6 +37,9 @@
   <script src="js/content-sej2.js"></script>
   <script src="js/content-islam.js"></script>
   <script src="js/content-seru.js"></script>
+  <script src="js/content-mtk1.js"></script>
+  <script src="js/content-mtk2.js"></script>
+  <script src="js/content-mtk3.js"></script>
   <script src="js/content-glos.js"></script>
   <script src="js/content-hots1.js"></script>
   <script src="js/content-hots2.js"></script>
@@ -50,6 +53,7 @@
   <script src="js/games-seru.js"></script>
   <script src="js/games-bot.js"></script>
   <script src="js/games-solo.js"></script>
+  <script src="js/games-mtk.js"></script>
   <script src="js/vendor/peerjs.min.js"></script>
   <script src="js/app.js"></script>
   <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
