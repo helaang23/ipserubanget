@@ -35,14 +35,16 @@
   function qPool(chId) {
     const ch = U.ch(chId);
     /* Hanya soal bab ini: bank kuis + soal istilah dari glosarium bab ini. */
-    return [...ch.quiz.map((q, i) => ({ ...q, key: chId + ":" + i, src: ch.title })), ...(ch.tq || []).map((q, i) => ({ ...q, key: chId + ":t" + i, src: ch.title + " · Istilah" }))];
+    return [...ch.quiz.map((q, i) => ({ ...q, key: chId + ":" + i, src: ch.title })), ...(ch.tq || []).map((q, i) => ({ ...q, key: chId + ":t" + i, src: ch.title + " · Istilah" })), ...(ch.hots || []).map((q, i) => ({ ...q, key: chId + ":h" + i, src: ch.title + " · HOTS" }))];
   }
   function drawQ(st, chId, level) {
     const pool = qPool(chId);
     let cand = pool.filter((q) => !st.used.includes(q.key));
     if (!cand.length) { st.used = []; cand = pool; }
     const own = (q) => !q.key.includes(":t");
-    const tries = [(q) => own(q) && (!level || q.d === level), (q) => !level || q.d === level, own, () => true];
+    /* Soal HOTS (d:4) hanya keluar di level Sulit/HOTS agar permainan santai tetap ringan. */
+    const lv = (q) => (!level ? q.d !== 4 : level >= 3 ? q.d >= 3 : q.d === level);
+    const tries = [(q) => own(q) && lv(q), lv, (q) => own(q) && q.d !== 4, () => true];
     for (const f of tries) { const c = cand.filter(f); if (c.length) { const q = U.pick(c); st.used.push(q.key); return q; } }
   }
   function questionHTML(q, { can, chosen, reveal }) {

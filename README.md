@@ -2,6 +2,16 @@
 
 **▶️ Main sekarang: https://helaang23.github.io/ipserubanget/**
 
+> 🌐 Domain kustom **ipseru.com** sudah disiapkan. Begitu DNS domain diarahkan ke GitHub Pages (lihat [Domain ipseru.com](#domain-ipserucom)), situs otomatis pindah ke https://ipseru.com.
+
+## 🧠 Soal HOTS (450 soal)
+
+Setiap bab (90 bab) punya **5 soal HOTS** (level C4–C6: analisis, evaluasi, penalaran) di samping kuis biasa. Buka bab, lalu pilih **🧠 Tantangan HOTS** (`#/hots/<id-bab>`).
+- Soal berupa studi kasus, data, sebab-akibat, dan perbandingan konsep. Pengecoh dibuat sama masuk akalnya.
+- Posisi jawaban benar diacak merata (A/B/C/D). Panjang pilihan diseimbangkan: jawaban benar hanya menjadi pilihan terpanjang di sekitar 18% soal, jadi trik "pilih yang paling panjang" tidak berlaku.
+- Setiap soal disertai pembahasan. Skor HOTS terbaik tercatat di kepala bab dan di tabel Profil.
+- Soal HOTS juga muncul di game multipemain pada level **Sulit** dan di LCC.
+
 IPSeru! adalah website pembelajaran berbasis permainan untuk siswa SMA. Materinya meliputi IPS, PPKn, Sejarah, dan Ideologi; tersedia **mode melawan bot** (Mudah, Sedang, Sulit, Adaptif) di 8 game dan **🏆 LCC (Lomba Cerdas Cermat)** dengan bel, semuanya bisa offline. **Setiap bab punya game khas** yang mekanismenya meniru konsep bab itu, ditambah game umum, **quest aksi** (lipat perahu kertas, sebut kata berawalan huruf acak, pantun, pantomim…), dan **15 mini game Asah Otak**. Semua bisa dimainkan **di satu perangkat** atau **online dari HP/laptop mana pun lewat tautan**, lengkap dengan **🎧 voice call, 💬 obrolan, dan reaksi emoji**.
 
 ## Isi: 90 bab, 6 kategori
@@ -106,3 +116,29 @@ server.js                server opsional tanpa dependensi
 ```
 
 *Data faktual merujuk pada BPS, UUD 1945 hasil amandemen, peraturan perundang-undangan terkait, UNCLOS 1982, dan sumber sejarah standar kurikulum. Perbarui angka sesuai rilis terbaru bila diperlukan.*
+
+
+## Domain ipseru.com
+
+Workflow `publish.yml` memeriksa DNS **ipseru.com** setiap kali deploy dan setiap hari. Bila semua record A sudah mengarah ke GitHub Pages, file `CNAME` dipasang otomatis dan situs pindah ke https://ipseru.com. Selama DNS belum siap, situs tetap di github.io, jadi tidak ada tautan rusak.
+
+Yang perlu dilakukan pemilik domain (sekali saja):
+1. Pastikan domain **ipseru.com** sudah dibeli/terdaftar atas nama Anda (registrar mana pun: Niagahoster, Rumahweb, Namecheap, Cloudflare, dll.).
+2. Di panel DNS registrar, buat record berikut (hapus record A/AAAA lama untuk `@` dan `www`):
+
+| Tipe | Nama | Nilai |
+|---|---|---|
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| AAAA | @ | 2606:50c0:8000::153 |
+| AAAA | @ | 2606:50c0:8001::153 |
+| AAAA | @ | 2606:50c0:8002::153 |
+| AAAA | @ | 2606:50c0:8003::153 |
+| CNAME | www | helaang23.github.io |
+
+   Bila memakai Cloudflare, set proxy ke **DNS only** (awan abu-abu).
+3. Tunggu propagasi DNS (biasanya 10 menit sampai 24 jam). Lalu jalankan ulang workflow (**Actions → Publish website and Android app → Run workflow**) atau tunggu cek harian.
+4. Di **Settings → Pages**, pastikan Custom domain berisi `ipseru.com` dan centang **Enforce HTTPS** setelah sertifikat terbit (sekitar 15 menit sampai beberapa jam).
+5. (Disarankan) **Settings → Pages → Verify a domain**: verifikasi domain lewat record TXT agar domain tidak bisa diklaim akun lain.

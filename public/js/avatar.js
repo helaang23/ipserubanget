@@ -165,57 +165,69 @@
     return "";
   }
 
-  /* lengan: kiri bahu (68,122) → tangan (55,190) */
-  function arms(skin, sl, col, cuff) {
-    const A = [[68, 122, 55, 190], [132, 122, 145, 190]];
-    let o = "";
-    for (const [a, b, c, d] of A) {
-      o += S(`M${a} ${b} L${c} ${d}`, skin, 15);
-      if (sl > 0) { const ex = a + (c - a) * sl, ey = b + (d - b) * sl; o += S(`M${a} ${b} L${ex} ${ey}`, col, 18); if (cuff) o += S(`M${ex - 7} ${ey - 1} L${ex + 7} ${ey + 1}`, cuff, 3); }
-      o += C(c, d + 2, 8, skin);
-    }
+  /* ---------- badan: lengan, atasan, bawahan ----------
+     Semua bentuk dibuat untuk sisi kiri lalu dicerminkan (x → 200 − x) agar simetris. */
+  const mir = (d) => { let k = 0; return d.replace(/-?\d+(\.\d+)?/g, (n) => (k++ % 2 === 0 ? String(+(200 - +n).toFixed(1)) : n)); };
+  const both = (d, f, x = "") => P(d, f, x) + P(mir(d), f, x);
+  const ARM = "M68 116 Q57 118 54 131 L50 186 Q50 192 57 192 Q63 192 63 186 L66 141 Z";
+  const TORSO = "M66 119 Q69 109 88 106.5 L112 106.5 Q131 109 134 119 L136 200 Q100 205 64 200 Z";
+  const SLEEVE_S = "M76 108 Q59 110 54 125 L49 151 Q57 155 65 153 L66 132 Z";
+  const SLEEVE_L = "M76 108 Q59 110 54 125 L47.5 184 Q56 188 64.5 186 L66 132 Z";
+  const OUT = (c) => `stroke="${shade(c, -0.32)}" stroke-width="1.1" stroke-linejoin="round"`;
+  function arms(skin) {
+    const sd = shade(skin, -0.14);
+    return both(ARM, skin, OUT(skin)) + E(57, 195, 6.8, 7.6, skin, OUT(skin)) + E(143, 195, 6.8, 7.6, skin, OUT(skin)) + S("M58 190 L58 196", sd, 1.2, 'opacity=".6"') + S("M142 190 L142 196", sd, 1.2, 'opacity=".6"');
+  }
+  /* atasan: badan + lengan baju dalam satu warna, lalu detail */
+  function garment(c, sl, cuff) {
+    const sv = sl > 0.6 ? SLEEVE_L : SLEEVE_S, ey = sl > 0.6 ? 185 : 152;
+    let o = P(TORSO, c, OUT(c)) + both(sv, c, OUT(c));
+    o += P("M118 106.5 Q131 109 134 119 L136 200 Q128 202 121 202 Z", "#000", 'opacity=".07"');
+    o += both("M66 134 Q67 146 66 158", "none", `stroke="${shade(c, -0.25)}" stroke-width="1" opacity=".5"`);
+    if (cuff) o += S(`M${sl > 0.6 ? 48 : 49.5} ${ey - 1} Q57 ${ey + 3} 65 ${ey}`, cuff, 3) + S(`M${200 - (sl > 0.6 ? 48 : 49.5)} ${ey - 1} Q143 ${ey + 3} 135 ${ey}`, cuff, 3);
     return o;
   }
-  const TORSO = "M62 132 Q62 113 85 110 L115 110 Q138 113 138 132 L140 204 L60 204Z";
 
-  function top(i, c, skin, pc) {
+  function top(i, c, skin) {
     const d = shade(c, -0.22), lt = shade(c, 0.35), w = "#f8fafc";
-    const crew = P("M88 110 Q100 123 112 110Z", skin);
-    const vneck = P("M88 110 L100 128 L112 110Z", skin);
+    const crew = P("M88 106.5 Q100 120 112 106.5Z", skin);
+    const vneck = P("M88 106.5 L100 126 L112 106.5Z", skin);
+    const collar = (f) => P("M86 104 L100 124 L92 131 L79 112Z", f, OUT(f)) + P("M114 104 L100 124 L108 131 L121 112Z", f, OUT(f));
     const btn = (x, y0, n, s = 11, f = d) => [...Array(n)].map((_, k) => C(x, y0 + k * s, 1.6, f)).join("");
+    const G = (sl, cuff, col) => garment(col || c, sl, cuff);
     switch (i) {
-      case 0: return { sl: 0.32, b: P(TORSO, c) + crew + S("M88 110 Q100 123 112 110", d, 2.5) };
-      case 1: return { sl: 0.32, b: P(TORSO, c) + [128, 146, 164, 182].map((y) => Rc(61, y, 78, 7, light(c) ? "#2f6fe0" : "#fff", 0, 'opacity=".55"')).join("") + crew + S("M88 110 Q100 123 112 110", d, 2.5) };
-      case 2: return { sl: 0.9, cuff: d, b: P(TORSO, c) + vneck + P("M86 108 L100 126 L92 132 L80 114Z", lt) + P("M114 108 L100 126 L108 132 L120 114Z", lt) + S("M100 128 L100 204", d, 1.2) + btn(103, 136, 6) + Rc(112, 140, 14, 14, d, 2, 'opacity=".35"') };
-      case 3: { const s = "#f8fafc"; return { sl: 0.34, b: P(TORSO, s) + vneck + P("M86 108 L100 126 L92 132 L80 114Z", "#e5e7eb") + P("M114 108 L100 126 L108 132 L120 114Z", "#e5e7eb") + S("M100 128 L100 204", "#cbd5e1", 1.2) + btn(103, 136, 6, 11, "#94a3b8") + Rc(110, 138, 16, 16, "#e2e8f0", 2) + C(118, 146, 4.5, "#c69214") + C(118, 146, 2, "#7a5a08") + Rc(74, 140, 20, 6, "#1f2937", 1), col: s }; }
-      case 4: { let pat = ""; for (let y = 124; y < 204; y += 16) for (let x = 66; x < 138; x += 16) pat += P(`M${x + 8} ${y} L${x + 14} ${y + 8} L${x + 8} ${y + 16} L${x + 2} ${y + 8}Z`, "none", `stroke="${lt}" stroke-width="1.6"`) + C(x + 8, y + 8, 2, d); return { sl: 0.36, cuff: lt, b: P(TORSO, c) + pat + vneck + P("M86 108 L100 124 L94 128 L82 113Z", d) + P("M114 108 L100 124 L106 128 L118 113Z", d) + btn(100, 134, 6, 11, lt) }; }
-      case 5: return { sl: 0.92, cuff: d, back: P("M68 128 Q58 98 80 98 L120 98 Q142 98 132 128Z", d), b: P(TORSO, c) + P("M80 110 Q100 132 120 110 Q114 120 100 122 Q86 120 80 110Z", d) + S("M93 118 L92 140 M107 118 L108 140", w, 1.8) + P("M76 168 L124 168 L130 196 L70 196Z", d, 'opacity=".55"') + Rc(60, 196, 80, 8, d) };
-      case 6: return { sl: 0.92, cuff: d, b: P(TORSO, c) + P("M90 110 L110 110 L108 204 L92 204Z", w) + crew + S("M100 112 L100 204", d, 0) + S("M92 112 L92 204 M108 112 L108 204", d, 2.4) + P("M84 106 L94 112 L88 132 L78 118Z", d) + P("M116 106 L106 112 L112 132 L122 118Z", d) + Rc(68, 160, 16, 3, d) + Rc(116, 160, 16, 3, d) };
-      case 7: return { sl: 0.92, cuff: d, b: P(TORSO, c) + crew + S("M88 110 Q100 124 112 110", d, 4) + Rc(60, 194, 80, 10, d) + [70, 80, 90, 100, 110, 120, 130].map((x) => S(`M${x} 196 L${x} 202`, c, 1.4)).join("") + P("M86 150 L100 140 L114 150 L100 160Z", lt, 'opacity=".7"') };
-      case 8: return { sl: 0.34, cuff: d, b: P(TORSO, c) + P("M90 110 L100 136 L110 110Z", skin) + P("M86 108 L100 118 L94 130 L80 114Z", d) + P("M114 108 L100 118 L106 130 L120 114Z", d) + btn(100, 124, 2, 6, w) + Rc(78, 130, 8, 6, w, 1) };
-      case 9: return { sl: 0.32, cuff: w, b: P(TORSO, c) + Rc(60, 130, 8, 74, w, 0, 'opacity=".85"') + Rc(132, 130, 8, 74, w, 0, 'opacity=".85"') + vneck + S("M88 110 L100 128 L112 110", w, 3) + `<text x="100" y="170" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="30" fill="${light(c) ? "#1e293b" : "#fff"}">10</text>` };
-      case 10: return { sl: 0.92, cuff: w, b: P(TORSO, c) + P("M86 110 L100 150 L114 110Z", w) + P("M97 116 L103 116 L105 146 L100 154 L95 146Z", "#d22f3a") + P("M84 106 L100 152 L88 150 L74 118Z", d) + P("M116 106 L100 152 L112 150 L126 118Z", d) + btn(100, 166, 2, 12, d) + Rc(112, 136, 14, 3, w) };
-      case 11: { const em = shade(c, light(c) ? -0.3 : 0.45); return { sl: 0.92, cuff: em, b: P(TORSO, c) + Rc(88, 106, 24, 8, c, 3, `stroke="${em}" stroke-width="1.5"`) + P("M93 114 L107 114 L107 160 L93 160Z", "none", `stroke="${em}" stroke-width="1.8"`) + S("M100 116 L100 158", em, 1.2, 'stroke-dasharray="2 3"') + btn(100, 120, 4, 10, em) + S("M93 136 Q86 140 93 144 M107 136 Q114 140 107 144", em, 1.4) }; }
-      case 12: return { sl: 0.95, cuff: lt, b: P("M64 132 Q64 113 85 110 L115 110 Q136 113 136 132 L132 204 L68 204Z", c) + P("M86 110 L100 146 L114 110Z", skin) + S("M86 110 L100 146 L114 110", lt, 4, 'stroke-dasharray="1 3"') + P("M94 146 L100 140 L106 146 L100 152Z", "#f5c542") + S("M92 158 Q100 162 108 158 M92 176 Q100 180 108 176", lt, 2) + Rc(68, 190, 64, 14, d) };
-      case 13: { const k = "#a07b45", kd = "#7a5a30"; return { sl: 0.34, cuff: kd, col: k, b: P(TORSO, k) + vneck + P("M86 108 L100 126 L92 132 L80 114Z", kd) + P("M114 108 L100 126 L108 132 L120 114Z", kd) + P("M86 112 L100 140 L114 112 L110 110 L100 130 L90 110Z", "#c8222b") + C(100, 141, 4, "#f2c94c") + Rc(68, 138, 15, 15, kd, 2) + Rc(117, 138, 15, 15, kd, 2) + C(124, 128, 3, "#e23b3b") + btn(100, 152, 4, 12, kd) }; }
+      case 0: return G(0.3) + crew + S("M88 106.5 Q100 120 112 106.5", d, 2.5);
+      case 1: return G(0.3) + [126, 144, 162, 180].map((y) => Rc(64.5, y, 71, 7, light(c) ? "#2f6fe0" : "#fff", 0, 'opacity=".5"')).join("") + both("M52 132 L66 134 L66 140 L51 138Z", light(c) ? "#2f6fe0" : "#fff", 'opacity=".5"') + crew + S("M88 106.5 Q100 120 112 106.5", d, 2.5);
+      case 2: return G(0.9, d) + vneck + collar(lt) + S("M100 126 L100 201", d, 1.2) + btn(103, 136, 6) + Rc(112, 138, 14, 14, d, 2, 'opacity=".3"');
+      case 3: { const s = "#f8fafc"; return G(0.3, "#e2e8f0", s) + vneck + collar("#eef1f5") + S("M100 126 L100 201", "#cbd5e1", 1.2) + btn(103, 136, 6, 11, "#94a3b8") + Rc(110, 136, 16, 16, "#e2e8f0", 2) + C(118, 144, 4.5, "#c69214") + C(118, 144, 2, "#7a5a08") + Rc(73, 138, 20, 6, "#1f2937", 1) + S("M76 141 L90 141", "#fff", 1, 'opacity=".6"'); }
+      case 4: { let pat = ""; for (let y = 122; y < 196; y += 16) for (let x = 68; x < 130; x += 16) pat += P(`M${x + 8} ${y} L${x + 14} ${y + 8} L${x + 8} ${y + 16} L${x + 2} ${y + 8}Z`, "none", `stroke="${lt}" stroke-width="1.5"`) + C(x + 8, y + 8, 2, d); return G(0.34, lt) + pat + both("M53 128 L60 134 L53 140 M56 120 L63 126", "none", `stroke="${lt}" stroke-width="1.5"`) + vneck + collar(d) + btn(100, 134, 6, 11, lt); }
+      case 5: return G(0.92, d) + P("M80 106 Q100 132 120 106 Q114 118 100 121 Q86 118 80 106Z", d) + S("M93 116 L92 140 M107 116 L108 140", w, 1.8) + C(92, 141, 1.8, w) + C(108, 141, 1.8, w) + P("M77 166 L123 166 L128 192 L72 192Z", d, 'opacity=".5"') + P("M64 193 L136 193 L136 200 Q100 205 64 200Z", d);
+      case 6: return G(0.92, d) + P("M90 107 L110 107 L109 201 L91 201Z", w) + crew + S("M91 109 L91 201 M109 109 L109 201", d, 2.6) + P("M84 103 L94 109 L88 131 L77 116Z", d, OUT(d)) + P("M116 103 L106 109 L112 131 L123 116Z", d, OUT(d)) + Rc(70, 160, 15, 3, d) + Rc(115, 160, 15, 3, d);
+      case 7: return G(0.92, d) + crew + S("M88 106.5 Q100 121 112 106.5", d, 4) + P("M64 191 L136 191 L136 200 Q100 205 64 200Z", d) + [72, 82, 92, 100, 108, 118, 128].map((x) => S(`M${x} 193 L${x} 200`, c, 1.4)).join("") + P("M86 148 L100 138 L114 148 L100 158Z", lt, 'opacity=".7"');
+      case 8: return G(0.32, d) + P("M90 107 L100 134 L110 107Z", skin) + collar(d) + btn(100, 122, 2, 6, w) + Rc(78, 130, 8, 6, w, 1);
+      case 9: return G(0.3, w) + P("M65 128 L71 128 L71 201 L64.3 200Z", w, 'opacity=".85"') + P("M135 128 L129 128 L129 201 L135.7 200Z", w, 'opacity=".85"') + vneck + S("M88 106.5 L100 126 L112 106.5", w, 3) + `<text x="100" y="170" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="28" fill="${light(c) ? "#1e293b" : "#fff"}">10</text>`;
+      case 10: return G(0.92, w) + P("M86 107 L100 150 L114 107Z", w) + P("M97 114 L103 114 L105 144 L100 152 L95 144Z", "#d22f3a") + P("M84 103 L100 152 L88 150 L73 117Z", d, OUT(d)) + P("M116 103 L100 152 L112 150 L127 117Z", d, OUT(d)) + btn(100, 164, 2, 12, d) + Rc(112, 134, 14, 3, w);
+      case 11: { const em = shade(c, light(c) ? -0.3 : 0.45); return G(0.92, em) + Rc(88, 103, 24, 8, c, 3, `stroke="${em}" stroke-width="1.5"`) + P("M93 111 L107 111 L107 158 L93 158Z", "none", `stroke="${em}" stroke-width="1.8"`) + S("M100 113 L100 156", em, 1.2, 'stroke-dasharray="2 3"') + btn(100, 118, 4, 10, em) + S("M93 134 Q86 138 93 142 M107 134 Q114 138 107 142", em, 1.4); }
+      case 12: return G(0.95, lt) + P("M86 106.5 L100 146 L114 106.5Z", skin) + S("M86 106.5 L100 146 L114 106.5", lt, 4, 'stroke-dasharray="1 3"') + P("M94 146 L100 140 L106 146 L100 152Z", "#f5c542") + S("M90 160 Q100 165 110 160 M90 178 Q100 183 110 178", lt, 2) + P("M64 186 L136 186 L137 200 Q100 205 63 200Z", d);
+      case 13: { const k = "#a07b45", kd = "#7a5a30"; return G(0.32, kd, k) + vneck + collar(kd) + P("M86 109 L100 138 L114 109 L110 107 L100 128 L90 107Z", "#c8222b") + C(100, 139, 4, "#f2c94c") + Rc(70, 136, 15, 15, kd, 2) + Rc(115, 136, 15, 15, kd, 2) + C(124, 126, 3, "#e23b3b") + btn(100, 152, 4, 11, kd); }
     }
-    return { sl: 0.32, b: P(TORSO, c) + crew };
+    return G(0.3) + crew;
   }
 
   function legs(i, c, skin) {
-    const d = shade(c, -0.22), lt = shade(c, 0.3);
-    const skinLegs = Rc(78, 196, 18, 70, skin, 6) + Rc(104, 196, 18, 70, skin, 6);
-    const pants = (y2) => Rc(72, 194, 56, 22, c, 4) + Rc(73, 196, 26, y2 - 196, c, 5) + Rc(101, 196, 26, y2 - 196, c, 5) + S("M100 206 L100 " + Math.min(y2, 220), d, 1.6);
+    const d = shade(c, -0.22), lt = shade(c, 0.3), o = OUT(c);
+    const skinLegs = Rc(74, 196, 20, 68, skin, 6, OUT(skin)) + Rc(106, 196, 20, 68, skin, 6, OUT(skin));
+    const pants = (y2) => P(`M66 194 L134 194 L${y2 > 240 ? 132 : 133} ${y2} L102 ${y2} L100 214 L98 ${y2} L${y2 > 240 ? 68 : 67} ${y2} Z`, c, o) + P(`M118 194 L134 194 L${y2 > 240 ? 132 : 133} ${y2} L122 ${y2}Z`, "#000", 'opacity=".07"') + S("M100 200 L100 214", d, 1.4);
     switch (i) {
-      case 1: return pants(264) + S("M86 206 L86 262 M114 206 L114 262", lt, 1, 'stroke-dasharray="3 2"') + S("M76 202 Q82 210 90 204 M124 202 Q118 210 110 204", lt, 1.3) + Rc(72, 194, 56, 6, d, 2);
-      case 2: return skinLegs + pants(232) + Rc(73, 228, 26, 4, d, 1) + Rc(101, 228, 26, 4, d, 1);
-      case 3: return skinLegs + P("M72 194 L128 194 L136 238 L64 238Z", c) + S("M80 200 L74 236 M92 200 L90 236 M108 200 L110 236 M120 200 L126 236", d, 1.4);
-      case 4: return skinLegs + P("M72 194 L128 194 L138 264 L62 264Z", c) + S("M86 200 L80 262 M114 200 L120 262", d, 1.2) + Rc(62, 258, 76, 6, d, 2);
-      case 5: { let ch = ""; for (let x = 66; x < 136; x += 12) ch += Rc(x, 194, 5, 70, d, 0, 'opacity=".55"'); for (let y = 200; y < 262; y += 12) ch += Rc(64, y, 72, 4, lt, 0, 'opacity=".5"'); return P("M72 194 L128 194 L134 264 L66 264Z", c) + ch + Rc(70, 192, 60, 8, d, 2); }
-      case 6: return pants(264) + Rc(74, 200, 4, 62, "#f8fafc") + Rc(122, 200, 4, 62, "#f8fafc") + Rc(73, 256, 26, 8, d, 3) + Rc(101, 256, 26, 8, d, 3);
-      case 7: return pants(264) + Rc(68, 222, 10, 16, d, 2) + Rc(122, 222, 10, 16, d, 2) + S("M69 226 L77 226 M123 226 L131 226", lt, 1.2);
+      case 1: return pants(262) + S("M84 210 L84 260 M116 210 L116 260", lt, 1, 'stroke-dasharray="3 2"') + S("M71 200 Q78 210 88 203 M129 200 Q122 210 112 203", lt, 1.3) + Rc(66, 194, 68, 6, d, 2);
+      case 2: return skinLegs + pants(230) + S("M68 227 L98 227 M102 227 L132 227", d, 3);
+      case 3: return skinLegs + P("M67 194 L133 194 L141 238 L59 238Z", c, o) + S("M78 200 L72 236 M90 200 L88 236 M110 200 L112 236 M122 200 L128 236", d, 1.4);
+      case 4: return skinLegs + P("M67 194 L133 194 L142 264 L58 264Z", c, o) + S("M84 200 L78 262 M116 200 L122 262", d, 1.2) + Rc(58, 258, 84, 6, d, 2);
+      case 5: { let ch = ""; for (let x = 64; x < 138; x += 12) ch += Rc(x, 196, 5, 66, d, 0, 'opacity=".5"'); for (let y = 202; y < 262; y += 12) ch += Rc(62, y, 76, 4, lt, 0, 'opacity=".45"'); return P("M67 194 L133 194 L138 264 L62 264Z", c, o) + ch + Rc(65, 192, 70, 8, d, 2) + P("M100 196 L112 196 L106 230Z", d, 'opacity=".5"'); }
+      case 6: return pants(262) + Rc(68, 200, 3.5, 60, "#f8fafc") + Rc(128.5, 200, 3.5, 60, "#f8fafc") + S("M68 256 L98 256 M102 256 L132 256", d, 5);
+      case 7: return pants(262) + Rc(64, 220, 11, 17, d, 2) + Rc(125, 220, 11, 17, d, 2) + S("M65 224 L74 224 M126 224 L135 224", lt, 1.2);
     }
-    return pants(264) + Rc(72, 194, 56, 6, d, 2) + C(100, 197, 2, "#d4d4d8");
+    return pants(262) + Rc(66, 194, 68, 6, d, 2) + C(100, 197, 2, "#d4d4d8");
   }
   function shoes(i, skin) {
     const pair = (f) => f(70, 1) + f(102, -1);
@@ -286,23 +298,25 @@
   function draw(a, mode) {
     const skin = SKIN[a.s][1], hcol = HAIRC[a.rc][1], tcol = CLOTH[a.tc][1], pcol = PANTS[a.pc][1], hwc = CLOTH[a.hc][1];
     const [hb, hf] = hair(a.r, hcol), [wb, wf, hide] = headwear(a.h, hwc);
-    const T = top(a.t, tcol, skin, pcol), sd = shade(skin, -0.12), full = mode !== "head";
+    const T = { b: top(a.t, tcol, skin), back: a.t === 5 ? P("M68 126 Q58 96 80 96 L120 96 Q142 96 132 126Z", shade(tcol, -0.22)) : "" }, sd = shade(skin, -0.12), full = mode !== "head";
     const bg = bgFill(a.bg);
     const hairBack = hide === 2 ? "" : hide === 1 ? (a.r >= 9 && a.r !== 13 ? hb : "") : hb;
     const hairFront = hide ? (hide === 1 && [2, 3, 9, 10, 15, 11, 12].includes(a.r) ? P("M66 74 Q66 58 74 54 L74 74Z", hcol) + P("M134 74 Q134 58 126 54 L126 74Z", hcol) : "") : hf;
-    let o = full ? bg.svg : "";
-    o += (T.back || "") + wb + hairBack;
+    let o = full ? bg.svg + E(100, 273, 46, 5, "#000", 'opacity=".13"') : "";
+    const hg = (x) => (x ? `<g stroke="${shade(hcol, -0.4)}" stroke-width="1" stroke-linejoin="round">${x}</g>` : "");
+    const wg = (x) => (x ? `<g stroke="${shade(hwc, -0.35)}" stroke-width="1" stroke-linejoin="round">${x}</g>` : "");
+    o += (T.back || "") + wg(wb) + hg(hairBack);
     if (full) o += legs(a.p, pcol, skin) + shoes(a.k, skin);
-    o += arms(skin, T.sl, T.col || tcol, T.cuff);
-    o += Rc(90, 96, 20, 22, sd, 6);
+    o += arms(skin);
+    o += Rc(91, 94, 18, 18, sd, 6);
     o += T.b;
-    if (hide !== 2) o += C(68, 75, 7, skin) + C(132, 75, 7, skin) + C(68, 75, 3.5, sd) + C(132, 75, 3.5, sd);
-    o += E(100, 70, 32, 37, skin) + E(100, 104, 14, 3, sd, 'opacity=".35"');
+    if (hide !== 2) o += C(68, 75, 7, skin, OUT(skin)) + C(132, 75, 7, skin, OUT(skin)) + C(68, 75, 3.5, sd) + C(132, 75, 3.5, sd);
+    o += E(100, 70, 32, 37, skin, OUT(skin)) + E(100, 104, 14, 3, sd, 'opacity=".35"');
     o += face(a.f, hcol) + brows(a.b, a.r === 0 ? shade(skin, -0.5) : hcol) + eyes(a.e) + P("M98 80 Q100 84 102 80", "none", `stroke="${sd}" stroke-width="2" stroke-linecap="round"`) + mouth(a.m);
-    o += hairFront;
-    if (hide === 2) o += wf;
+    o += hg(hairFront);
+    if (hide === 2) o += wg(wf);
     o += accessory(a.a, hwc, hide === 2) + glasses(a.g);
-    if (hide !== 2) o += wf;
+    if (hide !== 2) o += wg(wf);
     const vb = full ? "0 0 200 290" : "36 0 128 128";
     return `<svg class="avsvg" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="avatar">${o}</svg>`;
   }

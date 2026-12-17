@@ -18,7 +18,7 @@
   const Profile = {
     d: store.get("ipseru-profile") || { name: "", xp: 0, ch: {}, games: 0 },
     save() { store.set("ipseru-profile", this.d); renderHeader(); },
-    c(id) { const c = (this.d.ch[id] = this.d.ch[id] || { read: [], quiz: 0, sort: 0, played: 0 }); c.mg = c.mg || {}; return c; },
+    c(id) { const c = (this.d.ch[id] = this.d.ch[id] || { read: [], quiz: 0, sort: 0, played: 0 }); c.mg = c.mg || {}; c.hots = c.hots || 0; return c; },
     level() { return Math.floor(Math.sqrt(this.d.xp / 40)) + 1; },
     lvlRange() { const l = this.level(); return [40 * (l - 1) ** 2, 40 * l ** 2]; },
     addXP(n, why) { if (!n) return; this.d.xp += n; this.save(); toast(`+${n} XP · ${why}`); },
@@ -67,10 +67,13 @@
   function go() {
     const h = location.hash.slice(1) || "/";
     window.scrollTo(0, 0);
+    const tb = /^\/(arena|setup\/\w+\/\w+\/bot|bot)/.test(h) ? "arena" : /^\/lcc/.test(h) ? "lcc" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
+    document.querySelectorAll(".tabbar [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
     for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
     home();
   }
   window.addEventListener("hashchange", go);
+  document.addEventListener("click", (e) => { const p = e.target.closest(".game-card > p"); if (p) p.classList.toggle("open"); });
   const nav = (h) => (location.hash = h);
 
   /* ---------------- Beranda ---------------- */
@@ -135,7 +138,7 @@
     tab = tab || "main";
     app.innerHTML = `
     <div class="crumb"><a href="#/">Beranda</a> › ${s.icon} ${s.name}</div>
-    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}%${c.sort ? ` · 🧩 sortir terbaik ${P.sort}%` : ""} · 🎮 ${P.played}× main</div></div></section>
+    <section class="ch-head" style="--sc:${s.color}"><div class="ch-big">${c.icon}</div><div><h1>${esc(c.title)}</h1><p>${esc(c.tagline)}</p><div class="ch-prog">📖 ${P.read.length}/${c.cards.length} kartu · 📝 kuis terbaik ${P.quiz}%${(c.hots || []).length ? ` · 🧠 HOTS ${P.hots}%` : ""}${c.sort ? ` · 🧩 sortir terbaik ${P.sort}%` : ""} · 🎮 ${P.played}× main</div></div></section>
     <div class="tabs"><a class="${tab === "main" ? "on" : ""}" href="#/bab/${id}">🎮 Main</a><a class="${tab === "materi" ? "on" : ""}" href="#/bab/${id}/materi">📖 Materi</a>${window.MG ? `<a class="${tab === "otak" ? "on" : ""}" href="#/bab/${id}/otak">🧠 Asah Otak</a>` : ""}</div>
     <div id="tabc"></div>`;
     const tc = $("#tabc");
@@ -165,6 +168,7 @@
         ${c.sort ? `<div class="game-card"><div class="gc-ic">🧩</div><h3>Sortir Kilat</h3><div class="gc-pl">1 pemain · 60 detik</div><p>${esc(c.sort.prompt)} Pilah ${c.sort.items.length} kartu ke kategori yang tepat secepat mungkin. Combo beruntun = poin berlipat!</p><div class="gc-btns"><a class="btn" href="#/sortir/${id}">Mainkan</a></div></div>` : ""}
         ${window.MG ? `<div class="game-card"><div class="gc-ic">🧠</div><h3>Asah Otak</h3><div class="gc-pl">1 pemain · ${MG.for(c).length} mini game</div><p>Hafalan istilah (pencocokan, menara istilah, rangkai huruf, lengkapi definisi, detektif istilah) plus logika, ingatan, dan ketelitian.</p><div class="gc-btns"><a class="btn" href="#/bab/${id}/otak">Buka</a></div></div>` : ""}
         <div class="game-card"><div class="gc-ic">📝</div><h3>Kuis Latihan</h3><div class="gc-pl">1 pemain · ${c.quiz.length} soal</div><p>Soal bertingkat (mudah–sulit) lengkap dengan pembahasan. Raih minimal 70% untuk bintang penguasaan.</p><div class="gc-btns"><a class="btn" href="#/kuis/${id}">Mainkan</a></div></div>
+        ${(c.hots || []).length ? `<div class="game-card hots-card"><div class="gc-ic">🧠</div><h3>Tantangan HOTS</h3><div class="gc-pl">1 pemain · ${c.hots.length} soal · level tertinggi</div><p>Soal analisis, evaluasi, dan penalaran (C4–C6): studi kasus, data, dan sebab-akibat. Semua pilihan tampak masuk akal — kamu harus benar-benar paham konsepnya, bukan menebak dari jawaban terpanjang.</p><div class="gc-btns"><a class="btn" href="#/hots/${id}">Mulai HOTS</a></div></div>` : ""}
         </div>`;
     }
   }
@@ -191,21 +195,22 @@
   }
 
   /* ---------------- Kuis latihan solo ---------------- */
-  function quiz(id) {
-    const c = getCh(id), qs = shuffle(c.quiz.map((q) => ({ ...q, src: c.title })));
+  function quiz(id, mode) {
+    const H = mode === "hots", c = getCh(id), base = H ? c.hots || [] : c.quiz, qs = shuffle(base.map((q) => ({ ...q, src: c.title }))), back = H ? "#/hots/" + id : "#/kuis/" + id;
+    if (!qs.length) { location.hash = "#/bab/" + id; return; }
     let i = 0, score = 0, streak = 0, chosen = null;
     const draw = () => {
       if (i >= qs.length) {
         const pct = Math.round((score / qs.length) * 100), P = Profile.c(id);
-        if (pct > P.quiz) P.quiz = pct;
-        Profile.addXP(score * 4 + (pct === 100 ? 20 : 0), "Kuis latihan");
+        if (H) { if (pct > P.hots) P.hots = pct; } else if (pct > P.quiz) P.quiz = pct;
+        Profile.addXP(score * (H ? 8 : 4) + (pct === 100 ? 20 : 0), H ? "Tantangan HOTS" : "Kuis latihan");
         if (pct >= 70) confetti();
-        app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card win"><div class="big-emoji">${pct >= 70 ? "🎉" : "💪"}</div><h2>Skor ${score}/${qs.length} (${pct}%)</h2><p>${pct >= 90 ? "Luar biasa! Kamu menguasai bab ini." : pct >= 70 ? "Bagus! Bintang penguasaan kamu raih." : "Coba baca kartu materi lagi, lalu ulangi kuisnya."}</p><div class="hero-cta center"><a class="btn" href="#/kuis/${id}">Ulangi</a><a class="btn ghost" href="#/bab/${id}/materi">Baca Materi</a></div></div>`;
+        app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div><div class="card win"><div class="big-emoji">${pct >= 70 ? "🎉" : "💪"}</div><h2>Skor ${score}/${qs.length} (${pct}%)</h2><p>${pct >= 90 ? "Luar biasa! Kamu menguasai bab ini." : pct >= 70 ? "Bagus! Bintang penguasaan kamu raih." : "Coba baca kartu materi lagi, lalu ulangi kuisnya."}</p><div class="hero-cta center"><a class="btn" href="${back}">Ulangi</a>${!H && (c.hots || []).length ? `<a class="btn ghost" href="#/hots/${id}">🧠 Coba HOTS</a>` : ""}<a class="btn ghost" href="#/bab/${id}/materi">Baca Materi</a></div></div>`;
         return;
       }
       const q = qs[i], rev = chosen !== null;
       app.innerHTML = `<div class="crumb"><a href="#/bab/${id}">‹ ${esc(c.title)}</a></div>
-      <div class="quiz-top"><span>Soal ${i + 1}/${qs.length}</span><span>${["", "🟢 Mudah", "🟡 Sedang", "🔴 Sulit"][q.d]}</span><span>🔥 Combo ${streak}</span><span>⭐ ${score}</span></div>
+      <div class="quiz-top"><span>Soal ${i + 1}/${qs.length}</span><span>${["", "🟢 Mudah", "🟡 Sedang", "🔴 Sulit", "🧠 HOTS"][q.d]}</span><span>🔥 Combo ${streak}</span><span>⭐ ${score}</span></div>
       <div class="pbar"><i style="width:${(i / qs.length) * 100}%"></i></div>
       <div class="solo-q">${qHTML(q, rev, chosen)}</div>${rev ? `<div class="center"><button class="btn big" id="nx">${i + 1 < qs.length ? "Soal berikutnya ➜" : "Lihat hasil"}</button></div>` : ""}`;
       app.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { chosen = +b.dataset.i; if (chosen === q.a) { score++; streak++; } else streak = 0; draw(); }));
@@ -436,7 +441,7 @@
     async check() {
       if (this.available) return true;
       let srv = false;
-      if (/^https?:/.test(location.protocol) && !qs.get("p2p") && !/\.github\.io$/.test(location.hostname)) { try { const r = await fetch("api/ping", { cache: "no-store" }); srv = r.ok && !!(await r.json()).ok; } catch {} }
+      if (/^https?:/.test(location.protocol) && !qs.get("p2p") && !/(\.github\.io|(^|\.)ipseru\.com)$/.test(location.hostname)) { try { const r = await fetch("api/ping", { cache: "no-store" }); srv = r.ok && !!(await r.json()).ok; } catch {} }
       this.mode = srv ? "server" : window.Peer ? "p2p" : null;
       this.available = !!this.mode; return this.available;
     },
@@ -753,7 +758,7 @@
     const lv = Profile.level(), d = Profile.d;
     const total = CONTENT.chapters.reduce((s, c) => s + Profile.stars(c.id), 0);
     app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a></div><div class="card prof"><a class="prof-av" href="#/karakter" title="Ubah karakter">${d.av ? `<span class="prof-full" style="background:${AV.bgCol(d.av)}">${AV.svg(d.av, "full")}</span>` : U.av({ name: d.name || "?", c: 4 }, 1)}<span class="btn sm">✏️ ${d.av ? "Ubah" : "Buat"} karakter</span></a><input id="pn" value="${esc(d.name)}" placeholder="Namamu" maxlength="20"><div class="prof-title">Level ${lv} · ${TITLES[Math.min(lv - 1, TITLES.length - 1)]}</div><div class="stats"><div class="stat"><span>Total XP</span><b>${d.xp}</b></div><div class="stat"><span>Bintang</span><b>⭐ ${total}/${CONTENT.chapters.length * 3}</b></div><div class="stat"><span>Game selesai</span><b>${d.games}</b></div></div>
-    <h3>Penguasaan Bab</h3><table class="tbl"><tr><th>Bab</th><th>Materi</th><th>Kuis</th><th>Sortir</th><th>Otak</th><th>Main</th><th>Bintang</th></tr>${CONTENT.chapters.map((c) => { const p = Profile.c(c.id); return `<tr><td><a href="#/bab/${c.id}">${c.icon} ${esc(c.title)}</a></td><td>${p.read.length}/${c.cards.length}</td><td>${p.quiz}%</td><td>${p.sort}%</td><td>${Object.keys(p.mg).length}</td><td>${p.played}</td><td>${"★".repeat(Profile.stars(c.id))}${"☆".repeat(3 - Profile.stars(c.id))}</td></tr>`; }).join("")}</table>
+    <h3>Penguasaan Bab</h3><table class="tbl"><tr><th>Bab</th><th>Materi</th><th>Kuis</th><th>HOTS</th><th>Sortir</th><th>Otak</th><th>Main</th><th>Bintang</th></tr>${CONTENT.chapters.map((c) => { const p = Profile.c(c.id); return `<tr><td><a href="#/bab/${c.id}">${c.icon} ${esc(c.title)}</a></td><td>${p.read.length}/${c.cards.length}</td><td>${p.quiz}%</td><td>${p.hots || 0}%</td><td>${p.sort}%</td><td>${Object.keys(p.mg).length}</td><td>${p.played}</td><td>${"★".repeat(Profile.stars(c.id))}${"☆".repeat(3 - Profile.stars(c.id))}</td></tr>`; }).join("")}</table>
     <p class="muted small">⭐ Bintang 1: semua kartu materi dipahami · ⭐ Bintang 2: kuis ≥ 70% · ⭐ Bintang 3: menyelesaikan game multipemain atau sortir ≥ 80%.</p><button class="btn ghost sm" id="reset">Reset progres</button></div>`;
     $("#pn").onchange = (e) => { d.name = e.target.value.trim(); Profile.save(); };
     $("#reset").onclick = async () => { if (await U.ask("Hapus semua XP dan progres di perangkat ini?", "Hapus")) { Profile.d = { name: d.name, av: d.av, xp: 0, ch: {}, games: 0 }; Profile.save(); profile(); } };
@@ -796,7 +801,8 @@
   route(/^\/bab\/(\w+)\/materi$/, (id) => chapter(id, "materi"));
   route(/^\/bab\/(\w+)\/otak$/, (id) => chapter(id, "otak"));
   route(/^\/bab\/(\w+)$/, (id) => chapter(id));
-  route(/^\/kuis\/(\w+)$/, quiz);
+  route(/^\/kuis\/(\w+)$/, (id) => quiz(id));
+  route(/^\/hots\/(\w+)$/, (id) => quiz(id, "hots"));
   route(/^\/sortir\/(\w+)$/, sortir);
   route(/^\/setup\/(\w+)\/(\w+)$/, (g, c) => setup(g, c));
   route(/^\/setup\/(\w+)\/(\w+)\/bot$/, (g, c) => setup(g, c, true));

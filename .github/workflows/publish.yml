@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Cek harian: begitu DNS ipseru.com siap, situs otomatis dipasang ke domain itu.
+  schedule:
+    - cron: "17 3 * * *"
 
 permissions:
   contents: write
@@ -14,6 +17,7 @@ concurrency:
 
 jobs:
   android:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -98,12 +102,22 @@ jobs:
         run: |
           cd public
           touch .nojekyll
+          # Domain kustom ipseru.com: CNAME hanya dipasang bila DNS domain sudah mengarah ke
+          # GitHub Pages, supaya alamat github.io tidak dialihkan ke domain yang belum aktif.
+          GH_IPS="185.199.108.153 185.199.109.153 185.199.110.153 185.199.111.153"
+          A=$(dig +short A ipseru.com @1.1.1.1 | sort -u)
+          if [ -n "$A" ] && [ -z "$(for ip in $A; do echo "$GH_IPS" | grep -qw "$ip" || echo bad; done)" ]; then
+            echo "ipseru.com" > CNAME; echo "DNS ipseru.com siap → CNAME dipasang"
+          else
+            rm -f CNAME; echo "DNS ipseru.com belum mengarah ke GitHub Pages ($A) → tetap di github.io"
+          fi
           git init -q -b gh-pages
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Deploy ${GITHUB_SHA}"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
 
   pages:
+    if: github.event_name != 'schedule'
     # Jalur kedua: bila Settings → Pages → Source diatur ke "GitHub Actions",
     # situs diterbitkan lewat deploy-pages. Bila sumbernya branch gh-pages, job ini boleh gagal.
     runs-on: ubuntu-latest
