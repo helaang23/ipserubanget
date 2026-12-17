@@ -234,92 +234,252 @@
     for (let g = 0; g < 20; g++) { const c = comp(); if (Math.max(...c) === 0) break; let best = null; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (c[i] === 0 && c[j] !== 0) { const v = d(a, b); if (!best || v < best[2]) best = [i, j, v]; } })); E.add(Math.min(best[0], best[1]) + "-" + Math.max(best[0], best[1])); }
     return [...E].map((e) => e.split("-").map(Number));
   }
+  /* Region: wilayah dikelompokkan (k-means) dan diberi nama arah mata angin. Menguasai satu region penuh = bonus pasukan & bintang. */
+  const RCOL = ["#ef4444", "#2563eb", "#16a34a", "#a855f7"], RICO = ["🟥", "🟦", "🟩", "🟪"];
+  function wlRegions(nodes) {
+    const N = nodes.length, k = N >= 14 ? 4 : N >= 7 ? 3 : 2, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    let C = [nodes[0]];
+    while (C.length < k) { let best = null, bd = -1; nodes.forEach((n) => { const d = Math.min(...C.map((c) => D(n, c))); if (d > bd) { bd = d; best = n; } }); C.push(best); }
+    C = C.map((c) => ({ x: c.x, y: c.y }));
+    let as = [];
+    for (let it = 0; it < 15; it++) {
+      as = nodes.map((n) => { let bi = 0, bd = 1e9; C.forEach((c, j) => { const d = D(n, c); if (d < bd) { bd = d; bi = j; } }); return bi; });
+      C = C.map((c, j) => { const m = nodes.filter((_, i) => as[i] === j); return m.length ? { x: m.reduce((s, n) => s + n.x, 0) / m.length, y: m.reduce((s, n) => s + n.y, 0) / m.length } : c; });
+    }
+    const cx = nodes.reduce((s, n) => s + n.x, 0) / N, cy = nodes.reduce((s, n) => s + n.y, 0) / N, used = {};
+    const DIRS = ["Timur", "Tenggara", "Selatan", "Barat Daya", "Barat", "Barat Laut", "Utara", "Timur Laut"];
+    const dir = (c) => { const dx = c.x - cx, dy = c.y - cy; if (Math.hypot(dx, dy) < 35) return "Tengah"; const a = (Math.atan2(dy, dx) * 180) / Math.PI; return DIRS[((Math.round(a / 45) % 8) + 8) % 8]; };
+    const regs = C.map((c, j) => ({ c, ids: nodes.map((_, i) => i).filter((i) => as[i] === j) })).filter((r) => r.ids.length).map((r, j) => {
+      let n = dir(r.c); used[n] = (used[n] || 0) + 1; if (used[n] > 1) n += " " + used[n];
+      return { n, col: RCOL[j], ico: RICO[j], ids: r.ids, bonus: Math.max(1, Math.ceil(r.ids.length / 2)) };
+    });
+    regs.forEach((r, j) => r.ids.forEach((i) => (nodes[i].reg = j)));
+    return regs;
+  }
+  function wlObjs(map, np) {
+    const N = map.nodes.length, r = U.pick(map.regs), list = [
+      { k: "reg", r: map.regs.indexOf(r), t: `Kuasai seluruh region ${r.ico} ${r.n}`, b: 6 },
+      { k: "cnt", n: Math.max(4, Math.ceil(N * 0.45)), t: `Memiliki ${Math.max(4, Math.ceil(N * 0.45))} wilayah sekaligus`, b: 5 }
+    ];
+    const extra = [{ k: "big", n: 9, t: "Menyiagakan 9 pasukan di satu wilayah", b: 4 }, { k: "smart", n: 5, t: "Menjawab benar 5 soal", b: 4 }, { k: "star3", n: 3, t: "Menguasai 3 wilayah bernilai 3⭐", b: 4 }];
+    if (np >= 2) extra.push({ k: "capx", t: "Merebut ibu kota lawan", b: 5 });
+    return list.concat(U.shuffle(extra).slice(0, 2)).map((o) => ({ ...o, by: null }));
+  }
   function wlQ(st, ch, i, lv) {
     const n = st.map.nodes[i];
-    if (n.term) {
+    if (n && n.term) {
       const T = termsOf(ch), others = U.shuffle(T.filter((t) => t[0] !== n.n)).slice(0, 3).map((t) => t[0]), o = U.shuffle([n.n, ...others]);
       return { q: `Istilah yang tepat untuk: “${shortDef(n.f)}”`, o, a: o.indexOf(n.n), e: `${n.n}: ${n.f}`, src: "🗺️ Wilayah " + n.n };
     }
     return drawQ(st, st.chId, lv);
   }
+  /* utilitas peta (dipakai juga oleh bot) */
+  const WL = {
+    adj: (st, i) => st.map.edges.filter((e) => e.includes(i)).map((e) => (e[0] === i ? e[1] : e[0])),
+    ids: (st) => st.players.map((p) => p.id),
+    alive: (st) => st.players.map((p) => p.id).filter((id) => !st.dead[id]),
+    canFrom: (st, pid, i) => st.own[i] === pid && st.tr[i] >= 2 && WL.adj(st, i).some((j) => st.own[j] !== pid),
+    canMove: (st, pid, i) => st.own[i] === pid && st.tr[i] >= 2 && WL.adj(st, i).some((j) => st.own[j] === pid),
+    defPow: (st, i, ok) => st.tr[i] + (ok ? 2 : 0) + (st.own[i] && st.cap[st.own[i]] === i ? 1 : 0),
+    income: (st, pid) => {
+      const n = st.own.filter((o) => o === pid).length;
+      return Math.max(3, Math.floor(n / 2)) + st.map.regs.reduce((s, r) => s + (r.ids.every((i) => st.own[i] === pid) ? r.bonus : 0), 0);
+    }
+  };
+  GK.WL = WL;
+  function wlScore(st) {
+    WL.ids(st).forEach((id) => {
+      const land = st.map.nodes.reduce((s, n, i) => s + (st.own[i] === id ? n.v : 0), 0);
+      const reg = st.map.regs.reduce((s, r) => s + (r.ids.every((i) => st.own[i] === id) ? r.bonus + 1 : 0), 0);
+      const obj = st.objs.reduce((s, o) => s + (o.by === id ? o.b : 0), 0);
+      st.brk[id] = { land, reg, obj, cap: st.bonus[id] || 0, ilmu: st.right[id] || 0 };
+      st.totals[id] = land + reg + obj + (st.bonus[id] || 0) + (st.right[id] || 0);
+    });
+  }
+  function wlObjCheck(st) {
+    WL.alive(st).forEach((id) => st.objs.forEach((o) => {
+      if (o.by) return;
+      const mine = st.own.map((x, i) => (x === id ? i : -1)).filter((i) => i >= 0);
+      const ok = o.k === "reg" ? st.map.regs[o.r].ids.every((i) => st.own[i] === id)
+        : o.k === "cnt" ? mine.length >= o.n
+        : o.k === "big" ? mine.some((i) => st.tr[i] >= o.n)
+        : o.k === "smart" ? (st.right[id] || 0) >= o.n
+        : o.k === "star3" ? mine.filter((i) => st.map.nodes[i].v === 3).length >= o.n
+        : o.k === "capx" ? !!st.capx[id] : false;
+      if (ok) { o.by = id; st.log.unshift(`🎯 ${U.pname(st, id)} menuntaskan tujuan “${o.t}” (+${o.b}⭐)`); }
+    }));
+  }
+  function wlStart(st) {
+    const ch = U.ch(st.chId), cur = WL.ids(st)[st.turn];
+    let pool = WL.income(st, cur);
+    const ev = (ch.events || []).length ? U.pick(ch.events) : null, m = ev ? Math.max(-2, Math.min(3, Math.round(ev.m || 0))) : 0;
+    pool = Math.max(1, pool + m);
+    Object.assign(st, { phase: "draft", pool, logi: false, atks: 0, sel: null, act: null, evt: ev ? { t: ev.t, m, l: ev.l } : null });
+  }
+  function wlEndTurn(st) {
+    const ids = WL.ids(st);
+    if (WL.alive(st).length <= 1 && ids.length > 1) { wlScore(st); st.phase = "final"; return; }
+    let t = st.turn;
+    do { t = (t + 1) % ids.length; if (t === 0) st.rnd++; } while (st.dead[ids[t]]);
+    st.turn = t;
+    if (st.rnd > st.R) { wlScore(st); st.phase = "final"; return; }
+    wlStart(st);
+  }
+  function wlAuto(st, pid) {
+    const N = st.map.nodes, front = N.map((_, i) => i).filter((i) => st.own[i] === pid && WL.adj(st, i).some((j) => st.own[j] !== pid));
+    const list = front.length ? front : N.map((_, i) => i).filter((i) => st.own[i] === pid);
+    const threat = (i) => WL.adj(st, i).reduce((s, j) => s + (st.own[j] === pid ? 0 : st.own[j] ? st.tr[j] + 2 : 1 + N[j].v * 0.5), 0) - st.tr[i] * 0.6 + (st.cap[pid] === i ? 2 : 0);
+    while (st.pool > 0 && list.length) { const i = list.reduce((b, x) => (threat(x) > threat(b) ? x : b), list[0]); st.tr[i]++; st.pool--; }
+    st.pool = 0;
+  }
+  function wlResolve(st) {
+    const A = st.act, cur = WL.ids(st)[st.turn], N = st.map.nodes, to = A.i, fr = A.from, att = st.tr[fr] - 1;
+    const ok1 = A.ans[cur] === A.q.a, ok2 = !!A.def && A.ans[A.def] === A.q.a;
+    if (ok1) st.right[cur] = (st.right[cur] || 0) + 1;
+    if (ok2) st.right[A.def] = (st.right[A.def] || 0) + 1;
+    if (!ok1) {
+      st.tr[fr] = Math.max(1, st.tr[fr] - 1);
+      if (ok2) st.tr[to]++;
+      A.msg = `❌ Jawaban keliru, serangan ke ${N[to].n} gagal dan 1 pasukanmu gugur.${ok2 ? ` 🛡️ ${U.pname(st, A.def)} menjawab benar: +1 pasukan bertahan.` : ""}`;
+      A.win = false;
+    } else {
+      const Ap = att + 1, Dp = WL.defPow(st, to, ok2);
+      A.pw = [Ap, Dp];
+      if (Ap > Dp) {
+        const wasCap = A.def && st.cap[A.def] === to;
+        st.own[to] = cur; st.tr[to] = Math.max(1, att - Math.floor(Dp / 2)); st.tr[fr] = 1; A.win = true;
+        A.msg = `✅ ${N[to].n} dikuasai! Kekuatan ${Ap} mengalahkan ${Dp}.`;
+        if (wasCap) {
+          st.bonus[cur] = (st.bonus[cur] || 0) + 5; st.capx[cur] = true;
+          const rest = N.map((_, i) => i).filter((i) => st.own[i] === A.def);
+          if (rest.length) { st.cap[A.def] = rest.reduce((b, i) => (st.tr[i] > st.tr[b] ? i : b), rest[0]); A.msg += ` 🏰 Ibu kota ${U.pname(st, A.def)} jatuh (+5⭐)! Ibu kota pindah ke ${N[st.cap[A.def]].n}.`; }
+        }
+        if (A.def && !N.some((_, i) => st.own[i] === A.def)) { st.dead[A.def] = true; delete st.cap[A.def]; A.msg += ` ☠️ ${U.pname(st, A.def)} tersingkir dari peta.`; st.log.unshift(`☠️ ${U.pname(st, A.def)} tersingkir`); }
+      } else {
+        st.tr[to] = Math.max(1, st.tr[to] - Math.ceil(Ap / 2)); st.tr[fr] = Math.max(1, st.tr[fr] - Math.ceil(Dp / 2)); A.win = false;
+        A.msg = `⚔️ Pertempuran sengit! Kekuatan seranganmu ${Ap} belum melampaui pertahanan ${Dp}. Kedua pihak kehilangan pasukan.`;
+      }
+    }
+    st.log.unshift(`${A.win ? "🚩" : "⚔️"} ${U.pname(st, cur)} → ${N[to].n}${A.def ? ` (${U.pname(st, A.def)})` : ""}${A.win ? " direbut" : " gagal"}`);
+    wlObjCheck(st); wlScore(st);
+  }
   Games.register({
     id: "wilayah", name: "Rebut Wilayah", icon: "🗺️", min: 2, max: 6,
-    desc: "Peta strategi: mulai dari satu wilayah, kuasai wilayah tetangga dengan menjawab soal. Serang wilayah lawan lewat duel jawaban serentak! Setiap wilayah menyimpan fakta sejarah/geografi. Bintang wilayah terbanyak menang.",
+    desc: "Game strategi peta: rekrut pasukan, serang wilayah tetangga dengan menjawab soal, dan pertahankan ibu kota. Kuasai region penuh untuk bonus, kejar tujuan bersama, hadapi kartu peristiwa, dan rebut ibu kota lawan!",
     avail: (ch) => !!ch.map || termsOf(ch).length >= 10,
-    options() { return [{ id: "ronde", label: "Jumlah giliran per pemain", def: "6", choices: [["4", "4 giliran"], ["6", "6 giliran"], ["9", "9 giliran"]] }]; },
+    options() { return [
+      { id: "ronde", label: "Jumlah ronde", def: "6", choices: [["4", "4 ronde (cepat)"], ["6", "6 ronde"], ["9", "9 ronde"], ["12", "12 ronde (panjang)"]] },
+      { id: "atk", label: "Serangan per giliran", def: "3", choices: [["2", "2 serangan"], ["3", "3 serangan"], ["5", "5 serangan"]] }
+    ]; },
     init(players, chId, o) {
       const ch = U.ch(chId), map = wlMap(ch), N = map.nodes.length;
-      map.edges = wlEdges(map.nodes);
+      map.edges = wlEdges(map.nodes); map.regs = wlRegions(map.nodes);
       map.nodes.forEach((n) => (n.v = 1 + Math.floor(Math.random() * 3)));
-      const own = Array(N).fill(null), homes = [];
-      let first = Math.floor(Math.random() * N);
+      const own = Array(N).fill(null), tr = map.nodes.map((n) => n.v), cap = {}, homes = [];
+      const first = Math.floor(Math.random() * N);
       players.forEach((p, k) => {
         let h = first;
         if (k) { let best = -1; map.nodes.forEach((n, i) => { if (own[i]) return; const m = Math.min(...homes.map((j) => Math.hypot(n.x - map.nodes[j].x, n.y - map.nodes[j].y))); if (m > best) { best = m; h = i; } }); }
-        own[h] = p.id; homes.push(h);
+        own[h] = p.id; tr[h] = 4; cap[p.id] = h; map.nodes[h].v = 3; homes.push(h);
       });
-      return { players, chId, map, own, homes, turn: 0, R: +o.ronde || 6, done: 0, phase: "pick", act: null, used: [], totals: {}, log: [] };
+      const st = { players, chId, map, own, tr, cap, R: +o.ronde || 6, maxAtk: +o.atk || 3, turn: 0, rnd: 1, used: [], totals: {}, bonus: {}, right: {}, capx: {}, dead: {}, brk: {}, objs: wlObjs(map, players.length), log: [] };
+      wlStart(st); wlScore(st);
+      return st;
     },
     isOver: (st) => st.phase === "final",
     reduce(st, a, from) {
-      const ids = st.players.map((p) => p.id), cur = ids[st.turn], me = !from || from === cur, ch = U.ch(st.chId), N = st.map.nodes;
-      const adj = (i) => st.map.edges.filter((e) => e.includes(i)).map((e) => (e[0] === i ? e[1] : e[0]));
-      const targets = () => N.map((_, i) => i).filter((i) => st.own[i] !== cur && adj(i).some((j) => st.own[j] === cur));
-      const score = () => ids.forEach((id) => (st.totals[id] = N.reduce((s, n, i) => s + (st.own[i] === id ? n.v : 0), 0)));
-      const end = () => { score(); st.phase = "res"; };
-      if (a.type === "atk" && st.phase === "pick" && me && targets().includes(a.i)) {
-        const def = st.own[a.i], n = N[a.i];
-        st.act = { i: a.i, def, q: wlQ(st, ch, a.i, n.v), ans: {} };
-        st.phase = def ? "duel" : "q";
-      } else if (a.type === "pass" && st.phase === "pick" && me) { st.act = { msg: "Kamu memperkuat pertahanan (tidak menyerang)." }; end(); }
-      else if (a.type === "answer" && st.phase === "q" && me) {
-        const A = st.act, ok = a.i === A.q.a; A.ans[cur] = a.i;
-        if (ok) { st.own[A.i] = cur; A.msg = `✅ ${N[A.i].n} berhasil dikuasai! (+${N[A.i].v}⭐)`; } else A.msg = `❌ Gagal menguasai ${N[A.i].n}.`;
-        st.log.unshift(`${ok ? "🚩" : "❌"} ${U.pname(st, cur)} → ${N[A.i].n}`); end();
-      } else if (a.type === "answer" && st.phase === "duel") {
-        const A = st.act;
+      const ids = WL.ids(st), cur = ids[st.turn], me = !from || from === cur, ch = U.ch(st.chId), N = st.map.nodes, A = st.act;
+      if (st.phase === "draft" && me) {
+        if (a.type === "logi" && !st.logi) { st.logi = true; st.act = { kind: "logi", q: wlQ(st, ch, Math.floor(Math.random() * N.length), 0) }; st.phase = "lq"; }
+        else if (a.type === "place" && st.own[a.i] === cur && st.pool > 0) { st.tr[a.i]++; st.pool--; }
+        else if (a.type === "autoPlace") wlAuto(st, cur);
+        if (st.phase === "draft" && st.pool <= 0) { st.phase = "attack"; st.act = null; wlObjCheck(st); }
+      } else if (st.phase === "lq" && me && a.type === "answer") {
+        const ok = a.i === A.q.a; A.chosen = a.i; A.done = true;
+        if (ok) { st.pool += 2; st.right[cur] = (st.right[cur] || 0) + 1; }
+        st.phase = "draft"; wlObjCheck(st);
+      } else if (st.phase === "attack" && me) {
+        if (a.type === "from" && WL.canFrom(st, cur, a.i)) st.sel = st.sel === a.i ? null : a.i;
+        else if (a.type === "atk" && st.sel !== null && st.atks < st.maxAtk && WL.adj(st, st.sel).includes(a.i) && st.own[a.i] !== cur && st.tr[st.sel] >= 2) {
+          const def = st.own[a.i];
+          st.atks++;
+          st.act = { kind: "atk", from: st.sel, i: a.i, def, q: wlQ(st, ch, a.i, def ? 2 : N[a.i].v), ans: {} };
+          st.phase = def ? "duel" : "q";
+        } else if (a.type === "endAtk") { st.phase = "move"; st.sel = null; st.act = null; }
+      } else if (st.phase === "q" && me && a.type === "answer") { A.ans[cur] = a.i; wlResolve(st); st.phase = "res"; }
+      else if (st.phase === "duel" && a.type === "answer") {
         let who = from;
         if (!from) who = [cur, A.def].find((id) => A.ans[id] === undefined && !(st.bots && st.bots[id]));
         if ((who !== cur && who !== A.def) || A.ans[who] !== undefined) return st;
         A.ans[who] = a.i;
-        if (A.ans[cur] !== undefined && A.ans[A.def] !== undefined) {
-          const ok1 = A.ans[cur] === A.q.a, ok2 = A.ans[A.def] === A.q.a;
-          if (ok1 && !ok2) { st.own[A.i] = cur; A.msg = `⚔️ Serangan berhasil! ${N[A.i].n} direbut dari ${U.pname(st, A.def)}.`; }
-          else if (ok1 && ok2) A.msg = `🛡️ Sama-sama benar: ${U.pname(st, A.def)} bertahan.`;
-          else if (!ok1 && ok2) A.msg = `🛡️ Pertahanan kokoh! ${U.pname(st, A.def)} mempertahankan ${N[A.i].n}.`;
-          else A.msg = "😵 Dua-duanya keliru. Wilayah tetap.";
-          st.log.unshift(`⚔️ ${U.pname(st, cur)} vs ${U.pname(st, A.def)} di ${N[A.i].n}`); end();
-        }
-      } else if (a.type === "next" && st.phase === "res" && (me || isHostAct(st, from))) {
-        st.done++; st.turn = (st.turn + 1) % ids.length; st.act = null; st.phase = "pick";
-        if (st.done >= st.R * ids.length || st.own.every((o) => o)) { score(); st.phase = "final"; }
+        if (A.ans[cur] !== undefined && A.ans[A.def] !== undefined) { wlResolve(st); st.phase = "res"; }
+      } else if (st.phase === "res" && a.type === "next" && (me || isHostAct(st, from))) {
+        st.act = null;
+        if (WL.alive(st).length <= 1) { wlScore(st); st.phase = "final"; return st; }
+        st.sel = st.sel !== null && WL.canFrom(st, cur, st.sel) ? st.sel : null;
+        st.phase = st.atks >= st.maxAtk || !N.some((_, i) => WL.canFrom(st, cur, i)) ? "move" : "attack";
+        if (st.phase === "move") st.sel = null;
+      } else if (st.phase === "move" && me) {
+        if (a.type === "mfrom" && WL.canMove(st, cur, a.i)) st.sel = st.sel === a.i ? null : a.i;
+        else if (a.type === "mto" && st.sel !== null && st.own[a.i] === cur && WL.adj(st, st.sel).includes(a.i)) {
+          const k = st.tr[st.sel] - 1; st.tr[a.i] += k; st.tr[st.sel] = 1;
+          st.log.unshift(`🚚 ${U.pname(st, cur)} memindahkan ${k} pasukan ke ${N[a.i].n}`);
+          wlObjCheck(st); wlEndTurn(st);
+        } else if (a.type === "endTurn") wlEndTurn(st);
       }
-      st.log = st.log.slice(0, 10);
+      st.log = st.log.slice(0, 12);
+      if (st.phase !== "final") wlScore(st);
       return st;
     },
     render(root, st, ctx) {
-      const ids = st.players.map((p) => p.id), cur = ids[st.turn], mine = can(ctx, cur), N = st.map.nodes;
-      const adj = (i) => st.map.edges.filter((e) => e.includes(i)).map((e) => (e[0] === i ? e[1] : e[0]));
-      const tg = st.phase === "pick" ? N.map((_, i) => i).filter((i) => st.own[i] !== cur && adj(i).some((j) => st.own[j] === cur)) : [];
-      const W = Math.max(...N.map((n) => n.x)) + 90, H = Math.max(...N.map((n) => n.y)) + 50;
-      const col = (i) => (st.own[i] ? U.COLORS[U.player(st, st.own[i]).c % 12] : "#fff");
-      const svg = `<svg class="wl-map" viewBox="-10 -10 ${W} ${H}" style="background:${st.map.bg}">${st.map.edges.map(([a, b]) => `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" class="wl-e"/>`).join("")}${N.map((n, i) => {
-        const t = mine && tg.includes(i), act = st.act && st.act.i === i;
-        return `<g class="wl-n ${t ? "can" : ""} ${act ? "act" : ""}" ${t ? `data-act="atk" data-i="${i}"` : ""} transform="translate(${n.x},${n.y})"><circle r="${st.homes.includes(i) ? 17 : 14}" fill="${col(i)}"/><text class="wl-v" y="4">${st.homes.includes(i) ? "🏰" : n.v + "⭐"}</text><text class="wl-l" y="28">${esc(n.n.length > 18 ? n.n.slice(0, 17) + "…" : n.n)}</text></g>`;
-      }).join("")}</svg>`;
-      let panel = "";
-      const A = st.act;
-      if (st.phase === "final") panel = `<h2 class="center">🏆 Penguasa Peta</h2>${finalPyr(st)}`;
-      else if (st.phase === "pick") panel = turnBanner(st, cur, `Giliran ke-${Math.floor(st.done / ids.length) + 1}/${st.R}`) + (mine ? `<p class="center">Ketuk wilayah bercahaya yang berbatasan dengan wilayahmu. Wilayah berwarna milik lawan = duel!</p>${tg.length ? "" : `<div class="center"><button class="btn" data-act="pass">Bertahan</button></div>`}` : waitMsg(`${nm(st, cur)} sedang menyusun strategi…`));
-      else if (st.phase === "q") panel = `<div class="tag">🚩 Menguasai ${esc(N[A.i].n)} (${N[A.i].v}⭐)</div>` + questionHTML(A.q, { can: mine, chosen: null, reveal: false });
-      else if (st.phase === "duel") {
-        const nextLocal = [cur, A.def].find((id) => A.ans[id] === undefined && !(ctx.bots && ctx.bots[id]));
-        const myTurn = ctx.mode === "local" ? !!nextLocal : ((ctx.me === cur || ctx.me === A.def) && A.ans[ctx.me] === undefined);
-        panel = `<div class="tag">⚔️ DUEL: ${nm(st, cur)} menyerang ${nm(st, A.def)} di ${esc(N[A.i].n)}</div>${ctx.mode === "local" && nextLocal ? `<p class="center"><b>${nm(st, nextLocal)}</b>, giliranmu menjawab (yang lain jangan melihat pilihanmu!)</p>` : ""}` + questionHTML(A.q, { can: myTurn, chosen: null, reveal: false }) + (!myTurn ? waitMsg("Menunggu jawaban penyerang & bertahan…") : "");
-      } else {
-        panel = (A.q ? questionHTML(A.q, { can: false, chosen: A.ans[cur], reveal: true }) : "") + `<div class="result">${esc(A.msg)}</div>` + (A.i !== undefined ? `<div class="fact"><b>📍 ${esc(N[A.i].n)}</b><p>${esc(N[A.i].f)}</p></div>` : "") + nextBtn(ctx, mine);
+      const ids = WL.ids(st), cur = ids[st.turn], mine = can(ctx, cur), N = st.map.nodes, A = st.act, ph = st.phase;
+      let clk = {}, tg = [];
+      if (mine && ph === "draft") N.forEach((_, i) => { if (st.own[i] === cur) clk[i] = "place"; });
+      if (mine && ph === "attack") {
+        N.forEach((_, i) => { if (WL.canFrom(st, cur, i)) clk[i] = "from"; });
+        if (st.sel !== null && st.atks < st.maxAtk) WL.adj(st, st.sel).forEach((j) => { if (st.own[j] !== cur) { clk[j] = "atk"; tg.push(j); } });
       }
-      layout(root, `<div class="wl-wrap"><div class="muted small">🗺️ ${esc(st.map.name)}</div>${svg}</div>${panel}`, `<h4>⭐ Bintang Wilayah</h4>${board(st, ctx, { cur, tag: (id) => `${st.own.filter((o) => o === id).length} wil.` })}<div class="legend">🏰 ibu kota awal · ⭐ nilai wilayah · Duel: penyerang menang hanya jika ia benar dan bertahan salah.</div><h4>📜 Catatan</h4><div class="log">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`);
+      if (mine && ph === "move") {
+        N.forEach((_, i) => { if (WL.canMove(st, cur, i)) clk[i] = "mfrom"; });
+        if (st.sel !== null) WL.adj(st, st.sel).forEach((j) => { if (st.own[j] === cur) { clk[j] = "mto"; tg.push(j); } });
+      }
+      const W = Math.max(...N.map((n) => n.x)) + 90, H = Math.max(...N.map((n) => n.y)) + 50;
+      const col = (i) => (st.own[i] ? U.COLORS[U.player(st, st.own[i]).c % 12] : "#f1f5f9");
+      const isCap = (i) => Object.values(st.cap).includes(i);
+      const edges = st.map.edges.map(([a, b]) => { const hot = st.sel !== null && ((a === st.sel && tg.includes(b)) || (b === st.sel && tg.includes(a))); return `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" class="wl-e${hot ? " hot" : ""}"/>`; }).join("");
+      const svg = `<svg class="wl-map" viewBox="-36 -14 ${W + 52} ${H + 4}" style="background:${st.map.bg}">${edges}${N.map((n, i) => {
+        const c = clk[i], act = A && A.i === i && (ph === "q" || ph === "duel" || ph === "res"), rg = st.map.regs[n.reg];
+        return `<g class="wl-n ${c ? "can" : ""} ${tg.includes(i) ? "tgt" : ""} ${st.sel === i ? "sel" : ""} ${act ? "act" : ""}" ${c ? `data-act="${c}" data-i="${i}"` : ""} transform="translate(${n.x},${n.y})"><circle class="wl-rg" r="21" stroke="${rg ? rg.col : "#999"}"/><circle class="wl-c" r="${isCap(i) ? 17 : 15}" fill="${col(i)}"/><text class="wl-v" y="5">${st.tr[i]}</text><text class="wl-s" y="-22">${isCap(i) ? "🏰" : ""}${"⭐".repeat(n.v)}</text><text class="wl-l" y="33">${esc(n.n.length > 18 ? n.n.slice(0, 17) + "…" : n.n)}</text></g>`;
+      }).join("")}</svg>`;
+      const sub = `Ronde ${Math.min(st.rnd, st.R)}/${st.R}`;
+      let panel = "";
+      if (ph === "final") {
+        panel = `<h2 class="center">🏆 Penguasa Peta</h2>${finalPyr(st)}<div class="card wl-brkw"><table class="tbl wl-brk"><tr><th>Pemain</th><th>Wilayah⭐</th><th>Region</th><th>Tujuan</th><th>Ibu kota</th><th>Ilmu</th><th>Total</th></tr>${[...ids].sort((x, y) => tot(st, y) - tot(st, x)).map((id) => { const b = st.brk[id] || {}; return `<tr><td>${nm(st, id)}</td><td>${b.land || 0}</td><td>${b.reg || 0}</td><td>${b.obj || 0}</td><td>${b.cap || 0}</td><td>${b.ilmu || 0}</td><td><b>${tot(st, id)}</b></td></tr>`; }).join("")}</table></div>`;
+      } else if (ph === "draft") {
+        const ev = st.evt ? `<div class="wl-evt ${st.evt.m > 0 ? "up" : st.evt.m < 0 ? "down" : ""}"><b>📰 Kartu Peristiwa</b><div>${esc(st.evt.t)}</div><small>${st.evt.m > 0 ? `+${st.evt.m}` : st.evt.m < 0 ? `${st.evt.m}` : "±0"} pasukan · ${esc(st.evt.l || "")}</small></div>` : "";
+        const lr = A && A.kind === "logi" && A.done ? questionHTML(A.q, { can: false, chosen: A.chosen, reveal: true }) : "";
+        panel = turnBanner(st, cur, `${sub} · Fase 1: 🎖️ Rekrut`) + ev + `<div class="wl-pool">🎖️ Pasukan siap ditempatkan: <b>${st.pool}</b> <span class="muted small">(dasar ${WL.income(st, cur)} = ½ jumlah wilayah, min. 3, + bonus region)</span></div>` + lr +
+          (mine ? `<p class="center">Ketuk wilayahmu untuk menempatkan 1 pasukan, atau sebar otomatis ke garis depan.</p><div class="center wl-btns">${st.logi ? "" : `<button class="btn ghost" data-act="logi">📦 Soal logistik (+2 pasukan)</button>`}<button class="btn" data-act="autoPlace">⚡ Sebar otomatis</button></div>` : waitMsg(`${nm(st, cur)} sedang merekrut pasukan…`));
+      } else if (ph === "lq") panel = `<div class="tag">📦 Soal logistik: jawab benar untuk +2 pasukan</div>` + questionHTML(A.q, { can: mine, chosen: null, reveal: false }) + (mine ? "" : waitMsg("Menjawab soal logistik…"));
+      else if (ph === "attack") {
+        panel = turnBanner(st, cur, `${sub} · Fase 2: ⚔️ Serang (${st.atks}/${st.maxAtk})`) + (mine ? `<p class="center">${st.sel === null ? "Ketuk wilayahmu yang punya ≥ 2 pasukan sebagai pangkalan serangan." : `Pangkalan: <b>${esc(N[st.sel].n)}</b> (${st.tr[st.sel] - 1} pasukan siap). Ketuk sasaran bercahaya. Kekuatan serang = pasukan + 1 bila jawabanmu benar; menang jika melebihi pertahanan.`}</p><div class="center"><button class="btn ghost" data-act="endAtk">🏳️ Selesai menyerang</button></div>` : waitMsg(`${nm(st, cur)} menyusun serangan…`));
+      } else if (ph === "q" || ph === "duel") {
+        const att = st.tr[A.from] - 1, pre = `<div class="wl-pw"><span>⚔️ Serang: <b>${att + 1}</b> jika benar</span><span>🛡️ Bertahan: <b>${WL.defPow(st, A.i, false)}</b>${A.def ? ` (+2 jika ${nm(st, A.def)} benar)` : " (garnisun netral)"}</span></div>`;
+        if (ph === "q") panel = `<div class="tag">🚩 Menyerbu ${esc(N[A.i].n)} dari ${esc(N[A.from].n)}</div>${pre}` + questionHTML(A.q, { can: mine, chosen: null, reveal: false });
+        else {
+          const nextLocal = [cur, A.def].find((id) => A.ans[id] === undefined && !(ctx.bots && ctx.bots[id]));
+          const myTurn = ctx.mode === "local" ? !!nextLocal : (ctx.me === cur || ctx.me === A.def) && A.ans[ctx.me] === undefined;
+          panel = `<div class="tag">⚔️ DUEL: ${nm(st, cur)} menyerang ${nm(st, A.def)} di ${esc(N[A.i].n)}</div>${pre}${ctx.mode === "local" && nextLocal ? `<p class="center"><b>${nm(st, nextLocal)}</b>, giliranmu menjawab (yang lain jangan melihat!)</p>` : ""}` + questionHTML(A.q, { can: myTurn, chosen: null, reveal: false }) + (!myTurn ? waitMsg("Menunggu jawaban penyerang & bertahan…") : "");
+        }
+      } else if (ph === "res") {
+        panel = questionHTML(A.q, { can: false, chosen: A.ans[cur], reveal: true }) + (A.pw ? `<div class="wl-pw"><span>⚔️ ${A.pw[0]}</span><b>vs</b><span>🛡️ ${A.pw[1]}</span></div>` : "") + `<div class="result ${A.win ? "good" : "badx"}">${esc(A.msg)}</div>` + (A.win ? `<div class="fact"><b>📍 ${esc(N[A.i].n)}</b><p>${esc(N[A.i].f)}</p></div>` : "") + nextBtn(ctx, mine);
+      } else if (ph === "move") {
+        panel = turnBanner(st, cur, `${sub} · Fase 3: 🚚 Pindah pasukan`) + (mine ? `<p class="center">${st.sel === null ? "Opsional: ketuk wilayahmu (≥ 2 pasukan), lalu wilayahmu yang bersebelahan untuk memindahkan pasukan ke garis depan." : `Dari <b>${esc(N[st.sel].n)}</b>: ketuk wilayahmu yang bercahaya.`}</p><div class="center"><button class="btn" data-act="endTurn">✅ Selesai giliran</button></div>` : waitMsg(`${nm(st, cur)} mengatur pasukan…`));
+      }
+      const regs = st.map.regs.map((r) => { const o = ids.find((id) => r.ids.every((i) => st.own[i] === id)); return `<div class="wl-reg">${r.ico} <b>${esc(r.n)}</b> <span class="muted">${r.ids.length} wil · +${r.bonus} pasukan/giliran</span>${o ? ` <span class="pill">👑 ${nm(st, o)}</span>` : ""}</div>`; }).join("");
+      const objs = st.objs.map((o) => `<div class="wl-obj ${o.by ? "done" : ""}">${o.by ? "✅" : "🎯"} ${esc(o.t)} <b>+${o.b}⭐</b>${o.by ? ` · ${nm(st, o.by)}` : ""}</div>`).join("");
+      layout(root, `<div class="wl-wrap"><div class="muted small">🗺️ ${esc(st.map.name)} · angka = pasukan · ⭐ = nilai wilayah · cincin warna = region</div>${svg}</div>${panel}`,
+        `<h4>⭐ Klasemen</h4>${board(st, ctx, { cur: ph === "final" ? null : cur, tag: (id) => (st.dead[id] ? "☠️" : `${st.own.filter((o) => o === id).length} wil · 👥${st.tr.reduce((s, t, i) => s + (st.own[i] === id ? t : 0), 0)}`) })}<h4>🎯 Tujuan Bersama</h4>${objs}<h4>🧭 Region</h4>${regs}<div class="legend">Skor = ⭐ wilayah + bonus region + tujuan + 5 per ibu kota direbut + 1 per jawaban benar.</div><h4>📜 Catatan</h4><div class="log">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>`);
       bindClicks(root, ctx);
     }
   });

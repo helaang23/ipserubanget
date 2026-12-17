@@ -655,32 +655,78 @@
     if (m) { const a = parseNum(m[1]), b = parseNum(m[2]); return b ? a / b : NaN; }
     return parseNum(s);
   }
-  function check(pz, v) {
-    if (v === null || v === undefined) return false;
-    if (pz.k === "num") { const x = pAns(v); return Number.isFinite(x) && Math.abs(x - pz.a) <= (pz.tol ?? (Number.isInteger(pz.a) ? 1e-9 : 0.006)); }
-    if (pz.k === "mc") return v === pz.a;
-    if (pz.k === "plot") return Array.isArray(v) && v[0] === pz.a[0] && v[1] === pz.a[1];
-    if (pz.k === "multi") return Array.isArray(v) && [...v].sort((a, b) => a - b).join() === [...pz.a].sort((a, b) => a - b).join();
-    if (pz.k === "order") return Array.isArray(v) && v.join() === pz.a.join();
-    if (pz.k === "mat") return Array.isArray(v) && pz.a.flat().every((x, i) => Math.abs(pAns(v[i]) - x) < 1e-9);
-    return false;
+  const part = (a, b) => (b ? a / b : 0);
+  /* nilai 0..1 (jawaban sebagian benar mendapat poin sebagian untuk tipe berisi banyak butir) */
+  function grade(pz, v) {
+    if (v === null || v === undefined) return 0;
+    switch (pz.k) {
+      case "num": { const x = pAns(v); return Number.isFinite(x) && Math.abs(x - pz.a) <= (pz.tol ?? (Number.isInteger(pz.a) ? 1e-9 : 0.006)) ? 1 : 0; }
+      case "mc": case "stack": case "map": return v === pz.a ? 1 : 0;
+      case "plot": return Array.isArray(v) && v[0] === pz.a[0] && v[1] === pz.a[1] ? 1 : 0;
+      case "multi": { if (!Array.isArray(v)) return 0; const tp = v.filter((i) => pz.a.includes(i)).length, fp = v.length - tp; return tp === pz.a.length && !fp ? 1 : Math.max(0, (tp - fp) / Math.max(1, pz.a.length)) * 0.99; }
+      case "order": return Array.isArray(v) ? part(v.filter((x, i) => x === pz.a[i]).length, pz.a.length) : 0;
+      case "mat": return Array.isArray(v) ? part(pz.a.flat().filter((x, i) => Math.abs(pAns(v[i]) - x) < 1e-9).length, 4) : 0;
+      case "bins": case "pairs": case "cloze": return Array.isArray(v) ? part(pz.a.filter((x, i) => v[i] === x).length, pz.a.length) : 0;
+      case "scale": { const d = Math.abs(+v - pz.a); return !Number.isFinite(d) ? 0 : d <= pz.tol ? 1 : d <= pz.tol * 2.5 ? 0.5 : 0; }
+    }
+    return 0;
   }
+  const check = (pz, v) => grade(pz, v) >= 0.999;
+  const sFmt = (pz, v) => (pz.fmt === "th" ? (v < 0 ? `${-v} SM` : String(v)) : fmtN(+(+v).toFixed(4))) + (pz.unit ? " " + pz.unit : "");
+  const clampS = (pz, v) => Math.min(pz.max, Math.max(pz.min, v));
+  const clozeHTML = (pz, v, show) => pz.t.map((s, i) => esc(s) + (i < pz.bl.length ? (show ? (v && v[i] === pz.a[i] ? `<b class="cz ok">${esc(pz.bl[i][pz.a[i]])}</b>` : `${v && v[i] != null ? `<s class="cz bad">${esc(pz.bl[i][v[i]])}</s> ` : ""}<b class="cz ok">${esc(pz.bl[i][pz.a[i]])}</b>`) : `<b>${esc(pz.bl[i][pz.a[i]])}</b>`) : "")).join("");
   function ansText(pz) {
-    if (pz.k === "num") return pz.at || n2(pz.a);
-    if (pz.k === "mc") return pz.o[pz.a];
-    if (pz.k === "plot") return pt(pz.a);
-    if (pz.k === "multi") return pz.a.length ? [...pz.a].sort((a, b) => a - b).map((i) => pz.it[i]).join(" · ") : "(tidak ada)";
-    if (pz.k === "order") return pz.a.map((i, j) => `${j + 1}. ${pz.it[i]}`).join("<br>");
-    if (pz.k === "mat") return matH(pz.a);
+    switch (pz.k) {
+      case "num": return pz.at || n2(pz.a);
+      case "mc": return pz.o[pz.a];
+      case "plot": return pt(pz.a);
+      case "multi": return pz.a.length ? [...pz.a].sort((a, b) => a - b).map((i) => pz.it[i]).join(" · ") : "(tidak ada)";
+      case "order": return pz.a.map((i, j) => `${j + 1}. ${pz.it[i]}`).join("<br>");
+      case "mat": return matH(pz.a);
+      case "bins": return pz.it.map((t, i) => `${esc(t)} → ${esc(pz.cats[pz.a[i]])}`).join("<br>");
+      case "pairs": return pz.L.map((l, i) => `${esc(l)} → ${esc(pz.R[pz.a[i]])}`).join("<br>");
+      case "cloze": return clozeHTML(pz, null, false);
+      case "scale": return sFmt(pz, pz.a);
+      case "map": return esc(pz.pts[pz.a][0]);
+      case "stack": return esc(pz.L[pz.a]);
+    }
     return "";
   }
+  const corr = (pz) => (pz.k === "mat" ? pz.a.flat() : pz.a);
   function wrongOf(pz) {
-    if (pz.k === "num") { const d = pick([1, -1, 2, -2]) * (Math.abs(pz.a) >= 50 ? Math.max(1, Math.round(Math.abs(pz.a) * 0.1)) : 1); return pz.a + d; }
-    if (pz.k === "mc") return pick([0, 1, 2, 3].filter((i) => i !== pz.a && i < pz.o.length));
-    if (pz.k === "plot") { const [x0, x1] = pz.g, d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]); const p = [pz.a[0] + d[0], pz.a[1] + d[1]]; return p[0] < x0 || p[0] > x1 ? [pz.a[0] - d[0], pz.a[1] - d[1]] : p; }
-    if (pz.k === "multi") { const i = ri(0, pz.it.length - 1); return pz.a.includes(i) ? pz.a.filter((x) => x !== i) : [...pz.a, i]; }
-    if (pz.k === "order") { const v = pz.a.slice(), i = ri(0, v.length - 2); [v[i], v[i + 1]] = [v[i + 1], v[i]]; return v; }
-    if (pz.k === "mat") { const v = pz.a.flat(); v[ri(0, 3)] += pick([1, -1]); return v; }
+    const other = (n) => pick([...Array(n).keys()].filter((i) => i !== pz.a));
+    switch (pz.k) {
+      case "num": { const d = pick([1, -1, 2, -2]) * (Math.abs(pz.a) >= 50 ? Math.max(1, Math.round(Math.abs(pz.a) * 0.1)) : 1); return pz.a + d; }
+      case "mc": return other(pz.o.length);
+      case "stack": return other(pz.L.length);
+      case "map": return other(pz.pts.length);
+      case "plot": { const [x0, x1] = pz.g, d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]); const p = [pz.a[0] + d[0], pz.a[1] + d[1]]; return p[0] < x0 || p[0] > x1 ? [pz.a[0] - d[0], pz.a[1] - d[1]] : p; }
+      case "multi": { const i = ri(0, pz.it.length - 1); return pz.a.includes(i) ? pz.a.filter((x) => x !== i) : [...pz.a, i]; }
+      case "order": { const v = pz.a.slice(), i = ri(0, v.length - 2); [v[i], v[i + 1]] = [v[i + 1], v[i]]; return v; }
+      case "mat": { const v = pz.a.flat(); v[ri(0, 3)] += pick([1, -1]); return v; }
+      case "bins": { const v = pz.a.slice(), i = ri(0, v.length - 1); v[i] = (v[i] + 1 + ri(0, pz.cats.length - 2)) % pz.cats.length; return v; }
+      case "pairs": { const v = pz.a.slice(), i = ri(0, v.length - 2); [v[i], v[i + 1]] = [v[i + 1], v[i]]; return v; }
+      case "cloze": { const v = pz.a.slice(), i = ri(0, v.length - 1); v[i] = (v[i] + 1) % pz.bl[i].length; return v; }
+      case "scale": { const d = pz.tol * (3 + Math.random() * 2), up = pz.a + d <= pz.max, v = up ? pz.a + d : pz.a - d; return Math.round(v / pz.step) * pz.step; }
+    }
+  }
+  /* kartu bantuan 💡: petunjuk sesuai tipe soal */
+  function makeHint(pz) {
+    const wr = (n) => U.shuffle([...Array(n).keys()].filter((i) => i !== pz.a));
+    const rnd = (x) => (Math.abs(x) >= 100 ? Math.round(x / 10) * 10 : Math.abs(x) >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
+    switch (pz.k) {
+      case "mc": return { hide: wr(pz.o.length).slice(0, Math.max(1, pz.o.length - 2)), txt: "Pilihan yang keliru dikurangi." };
+      case "stack": return { hide: wr(pz.L.length).slice(0, Math.ceil((pz.L.length - 1) / 2)), txt: "Sebagian pilihan yang keliru disembunyikan." };
+      case "map": return { hide: wr(pz.pts.length).slice(0, Math.ceil((pz.pts.length - 1) / 2)), txt: "Separuh titik yang keliru disembunyikan." };
+      case "bins": case "pairs": case "cloze": return { fix: ri(0, pz.a.length - 1), txt: "Satu jawaban sudah diisikan dengan benar." };
+      case "multi": return pz.a.length ? { fix: pick(pz.a), txt: "Satu pilihan yang benar sudah ditandai." } : { txt: "Perhatikan: bisa jadi tidak ada yang memenuhi." };
+      case "order": return { fix: 0, txt: "Urutan pertama sudah dipasang." };
+      case "scale": { const w = pz.tol * 4, lo = clampS(pz, Math.floor((pz.a - w * (0.2 + 0.6 * Math.random())) / pz.step) * pz.step); return { txt: `Jawaban ada di antara ${sFmt(pz, lo)} dan ${sFmt(pz, clampS(pz, Math.ceil((lo + w) / pz.step) * pz.step))}.` }; }
+      case "num": { const a = pz.a; let lo, hi; if (Number.isInteger(a) && Math.abs(a) < 20) { lo = a - ri(1, 3); hi = a + ri(1, 3); } else { lo = rnd(a * (0.72 + 0.2 * Math.random())); hi = rnd(a * (1.08 + 0.2 * Math.random())); if (lo > hi) [lo, hi] = [hi, lo]; } return { txt: `Jawaban ada di antara ${n2(lo)} dan ${n2(hi)}.` }; }
+      case "plot": return { txt: `Koordinat x jawabannya adalah ${n2(pz.a[0])}.` };
+      case "mat": return { txt: `Elemen kiri atas = ${n2(pz.a[0][0])}.` };
+    }
+    return { txt: "Baca kembali soal dengan teliti." };
   }
 
   /* ---------- tampilan bidang koordinat ---------- */
@@ -710,102 +756,207 @@
     return `<svg class="mplot" viewBox="${-4} ${-4} ${W + 8} ${H + 8}">${g}</svg>`;
   }
 
+  /* ---------- peta (Indonesia / dunia) untuk soal tipe "map" ---------- */
+  function mapSVG(pz, o) {
+    const M = (GK.MTK.MAPS || {})[pz.m]; if (!M) return "";
+    const [lo0, lo1, la0, la1] = M.box, W = 360, kx = W / (lo1 - lo0), H = +((la1 - la0) * kx).toFixed(1);
+    const X = (v) => +((v - lo0) * kx).toFixed(1), Y = (v) => +((la1 - v) * kx).toFixed(1), hide = o.hide || [];
+    let g = M.land.map((p) => `<polygon points="${p.map(([a, b]) => X(a) + "," + Y(b)).join(" ")}" class="bland"/>`).join("");
+    if (M.water) g += M.water.map((p) => `<polygon points="${p.map(([a, b]) => X(a) + "," + Y(b)).join(" ")}" fill="${M.bg || "#e0f2fe"}"/>`).join("");
+    if (M.sea) g += M.sea.map(([t, a, b]) => `<text x="${X(a)}" y="${Y(b)}" class="bsea">${t}</text>`).join("");
+    pz.pts.forEach(([n, lo, la], i) => {
+      if (hide.includes(i)) return;
+      const x = X(lo), y = Y(la), cls = o.after ? (i === pz.a ? "ok" : i === o.sel ? "bad" : "") : o.sel === i ? "sel" : "";
+      g += `<g class="bdot ${cls}"><circle cx="${x}" cy="${y}" r="6.5" class="bdc"/>${o.after ? `<text x="${x}" y="${y - 10}" class="bdl">${esc(n)}</text>` : `<text x="${x + 9}" y="${y + 4}" class="bdn">${i + 1}</text>`}${o.pick ? `<circle cx="${x}" cy="${y}" r="15" class="bhit" data-act="msel" data-i="${i}"/>` : ""}</g>`;
+    });
+    return `<svg class="bmap" viewBox="-6 -6 ${W + 12} ${H + 12}" style="background:${M.bg || "#e0f2fe"}">${g}</svg>`;
+  }
+  const stackHTML = (pz, o) => `<div class="bstack">${pz.L.map((l, i) => { const gone = (o.hide || []).includes(i), cls = o.after ? (i === pz.a ? "ok" : i === o.sel ? "bad" : "") : ""; return `<button class="bst ${cls} ${gone ? "gone" : ""}" style="--k:${i};--n:${pz.L.length}" ${o.pick && !gone ? `data-act="answer" data-i="${i}"` : "disabled"}><span>${pz.num === false ? "" : i + 1}</span>${esc(l)}</button>`; }).join("")}</div>`;
+
   /* ---------- status UI lokal (jawaban sementara, tidak dikirim sampai dikunci) ---------- */
   let ui = { key: null };
-  const uiFor = (st) => { const key = st.uid + ":" + st.k; if (ui.key !== key) ui = { key, f: ["", "", "", ""], af: 0, sel: null, m: [], seq: [] }; return ui; };
+  const uiFor = (st) => { const key = st.uid + ":" + st.k + ":" + (st.stealer || ""); if (ui.key !== key) ui = { key, f: ["", "", "", ""], af: 0, sel: null, m: [], seq: [], b: [], p: [], sc: null }; return ui; };
+  function applyFix(pz, U_, H) {
+    if (!H || H.fix === undefined) return;
+    if (pz.k === "bins") U_.b[H.fix] = pz.a[H.fix];
+    if (pz.k === "pairs" || pz.k === "cloze") U_.p[H.fix] = pz.a[H.fix];
+    if (pz.k === "multi" && !U_.m.includes(H.fix)) U_.m.push(H.fix);
+    if (pz.k === "order" && U_.seq[0] !== pz.a[0]) U_.seq = [pz.a[0], ...U_.seq.filter((x) => x !== pz.a[0])];
+  }
 
   function keypad() {
     const K = [["7", "8", "9", "⌫"], ["4", "5", "6", "/"], ["1", "2", "3", "−"], ["0", ",", "C", "✓"]];
     return `<div class="mkp">${K.flat().map((k) => `<button class="mk ${k === "✓" ? "ok" : /[⌫C]/.test(k) ? "fn" : ""}" data-act="${k === "✓" ? "submit" : "key"}" data-t="${k}">${k === "✓" ? "Kunci" : k}</button>`).join("")}</div>`;
   }
+  const selOpts = (arr, cur) => `<option value="">— pilih —</option>` + arr.map((r, j) => `<option value="${j}" ${cur === j ? "selected" : ""}>${esc(r)}</option>`).join("");
 
   function puzzleUI(pz, st, mine, U_) {
+    const H = st.hint || {}, hide = H.hide || [], fx = H.fix;
+    applyFix(pz, U_, H);
     const vis = pz.cube ? cubeSVG(pz.cube) : pz.kind2 === "plotview" ? plotSVG(pz, {}) : "";
-    let h = `<div class="mq">${pz.q}</div>${vis}`;
+    let h = `<div class="mq">${pz.q}</div>${vis}${mine && H.txt ? `<div class="bhint">💡 ${H.txt}</div>` : ""}`;
+    if (pz.k === "map") h += mapSVG(pz, { pick: mine, sel: U_.sel, hide });
+    if (pz.k === "stack") h += stackHTML(pz, { pick: mine, hide });
     if (!mine) return h;
     if (pz.k === "num") h += `<div class="mans"><input class="min" id="mi0" inputmode="none" autocomplete="off" value="${esc(U_.f[0])}" placeholder="Jawabanmu"></div>${keypad()}`;
     if (pz.k === "mat") h += `<div class="mmat big"><span class="mmb">${[0, 1, 2, 3].map((i) => `<input class="min mcell ${U_.af === i ? "on" : ""}" id="mi${i}" data-c="${i}" inputmode="none" autocomplete="off" value="${esc(U_.f[i])}">`).join("")}</span></div>${keypad()}`;
-    if (pz.k === "mc") h += `<div class="opts">${pz.o.map((o, i) => `<button class="opt" data-act="answer" data-i="${i}"><span class="optl">${"ABCD"[i]}</span>${esc(o)}</button>`).join("")}</div>`;
+    if (pz.k === "mc") h += `<div class="opts">${pz.o.map((o, i) => `<button class="opt ${hide.includes(i) ? "gone" : ""}" ${hide.includes(i) ? "disabled" : `data-act="answer" data-i="${i}"`}><span class="optl">${"ABCDEF"[i]}</span>${esc(o)}</button>`).join("")}</div>`;
     if (pz.k === "plot") h += `${plotSVG(pz, { hit: 1, sel: U_.sel })}<div class="center mplot-bar"><span class="pill">${U_.sel ? "Pilihan: " + pt(U_.sel) : "Ketuk titik pada grid"}</span><button class="btn" data-act="submit" ${U_.sel ? "" : "disabled"}>🎯 Kunci</button></div>`;
-    if (pz.k === "multi") h += `<div class="mchips">${pz.it.map((t, i) => `<button class="mchip ${U_.m.includes(i) ? "on" : ""}" data-act="tog" data-i="${i}">${esc(t)}</button>`).join("")}</div><div class="center"><button class="btn big" data-act="submit">✅ Kunci jawaban (${U_.m.length} dipilih)</button></div>`;
-    if (pz.k === "order") h += `<ol class="mseq">${U_.seq.map((i) => `<li>${esc(pz.it[i])}</li>`).join("") || `<li class="muted">Ketuk langkah di bawah sesuai urutan…</li>`}</ol><div class="mord">${pz.it.map((t, i) => `<button class="hcard ${U_.seq.includes(i) ? "sel" : ""}" data-act="ord" data-i="${i}" ${U_.seq.includes(i) ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div><div class="center"><button class="btn ghost" data-act="ordreset">↺ Ulang</button> <button class="btn" data-act="submit" ${U_.seq.length === pz.it.length ? "" : "disabled"}>✅ Kunci urutan</button></div>`;
+    if (pz.k === "map") h += `<div class="center mplot-bar"><span class="pill">${U_.sel !== null ? `Pilihan: titik ${U_.sel + 1}` : "Ketuk salah satu titik di peta"}</span><button class="btn" data-act="submit" ${U_.sel !== null ? "" : "disabled"}>📍 Kunci</button></div>`;
+    if (pz.k === "multi") h += `<div class="mchips">${pz.it.map((t, i) => `<button class="mchip ${U_.m.includes(i) ? "on" : ""}" ${i === fx ? "disabled" : `data-act="tog" data-i="${i}"`}>${esc(t)}</button>`).join("")}</div><div class="center"><button class="btn big" data-act="submit">✅ Kunci jawaban (${U_.m.length} dipilih)</button></div>`;
+    if (pz.k === "order") h += `<ol class="mseq">${U_.seq.map((i) => `<li>${esc(pz.it[i])}</li>`).join("") || `<li class="muted">Ketuk pilihan di bawah sesuai urutan…</li>`}</ol><div class="mord">${pz.it.map((t, i) => `<button class="hcard ${U_.seq.includes(i) ? "sel" : ""}" data-act="ord" data-i="${i}" ${U_.seq.includes(i) ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div><div class="center"><button class="btn ghost" data-act="ordreset">↺ Ulang</button> <button class="btn" data-act="submit" ${U_.seq.length === pz.it.length ? "" : "disabled"}>✅ Kunci urutan</button></div>`;
+    if (pz.k === "bins") {
+      const n = pz.it.filter((_, i) => U_.b[i] != null).length;
+      h += `<div class="bbins">${pz.it.map((t, i) => `<div class="bbrow ${i === fx ? "fixed" : ""}"><div class="bbt">${esc(t)}</div><div class="bbc">${pz.cats.map((c, j) => `<button class="bbk ${U_.b[i] === j ? "on" : ""}" style="--k:${j}" ${i === fx ? "disabled" : `data-act="bin" data-i="${i}" data-c="${j}"`}>${esc(c)}</button>`).join("")}</div></div>`).join("")}</div><div class="center"><button class="btn big" data-act="submit">✅ Kunci (${n}/${pz.it.length} terisi)</button></div>`;
+    }
+    if (pz.k === "pairs") h += `<div class="bpairs">${pz.L.map((l, i) => `<label class="bprow"><span>${esc(l)}</span><select data-p="${i}" ${i === fx ? "disabled" : ""}>${selOpts(pz.R, U_.p[i])}</select></label>`).join("")}</div><div class="center"><button class="btn big" data-act="submit">✅ Kunci pasangan</button></div>`;
+    if (pz.k === "cloze") h += `<div class="bcloze">${pz.t.map((s, i) => esc(s) + (i < pz.bl.length ? `<select data-p="${i}" ${i === fx ? "disabled" : ""}>${selOpts(pz.bl[i], U_.p[i])}</select>` : "")).join("")}</div><div class="center"><button class="btn big" data-act="submit">✅ Kunci jawaban</button></div>`;
+    if (pz.k === "scale") {
+      if (U_.sc === null) U_.sc = clampS(pz, Math.round((pz.min + pz.max) / 2 / pz.step) * pz.step);
+      h += `<div class="bscale"><div class="bsv"><b id="bsv">${sFmt(pz, U_.sc)}</b></div><input type="range" id="bsr" min="${pz.min}" max="${pz.max}" step="${pz.step}" value="${U_.sc}"><div class="bsm"><span>${sFmt(pz, pz.min)}</span><span>${sFmt(pz, pz.max)}</span></div><div class="bsn">${[-10, -1, 1, 10].map((d) => `<button class="mk fn" data-act="nudge" data-i="${d}">${d > 0 ? "+" : "−"}${fmtN(+(Math.abs(d) * pz.step).toFixed(4))}</button>`).join("")}</div></div><div class="center"><button class="btn big" data-act="submit">🎯 Kunci</button></div>`;
+    }
     return h;
   }
+  function reviewUI(pz, v) {
+    const row = (ok, a, b, c) => `<div class="${ok ? "ok" : "bad"}">${ok ? "✅" : "❌"} ${a} → <b>${b}</b>${!ok && c ? ` <s>${c}</s>` : ""}</div>`;
+    if (pz.k === "bins") return `<div class="brev">${pz.it.map((t, i) => row(v && v[i] === pz.a[i], esc(t), esc(pz.cats[pz.a[i]]), v && v[i] != null ? esc(pz.cats[v[i]]) : "")).join("")}</div>`;
+    if (pz.k === "pairs") return `<div class="brev">${pz.L.map((t, i) => row(v && v[i] === pz.a[i], esc(t), esc(pz.R[pz.a[i]]), v && v[i] != null ? esc(pz.R[v[i]]) : "")).join("")}</div>`;
+    if (pz.k === "cloze") return `<div class="brev bcloze">${clozeHTML(pz, v, true)}</div>`;
+    if (pz.k === "scale") return `<div class="brev"><div>Jawabanmu: <b>${v == null ? "-" : sFmt(pz, v)}</b> · Kunci: <b>${sFmt(pz, pz.a)}</b> <span class="muted">(toleransi ±${sFmt({ ...pz, fmt: "" }, pz.tol)})</span></div></div>`;
+    if (pz.k === "order" && Array.isArray(v)) return `<div class="brev">${pz.a.map((x, j) => `<div class="${v[j] === x ? "ok" : "bad"}">${v[j] === x ? "✅" : "❌"} ${j + 1}. <b>${esc(pz.it[x])}</b></div>`).join("")}</div>`;
+    return "";
+  }
   function resultUI(pz, res) {
+    const R = res.steal || res, v = R.v;
     let mine = "";
-    if (res.timeout) mine = "⏰ Waktu habis";
-    else if (pz.k === "mc") mine = esc(pz.o[res.v] ?? "-");
-    else if (pz.k === "num") mine = esc(String(res.v));
-    else if (pz.k === "plot") mine = pt(res.v);
-    else if (pz.k === "multi") mine = res.v.length ? [...res.v].sort((a, b) => a - b).map((i) => esc(pz.it[i])).join(" · ") : "(kosong)";
-    else if (pz.k === "order") mine = res.ok ? "urutan tepat" : "urutan keliru";
-    else if (pz.k === "mat") mine = matH([[res.v[0], res.v[1]], [res.v[2], res.v[3]]].map((r) => r.map((x) => esc(String(x)) || "?")));
-    const vis = pz.cube ? cubeSVG(pz.cube) : pz.k === "plot" || pz.kind2 === "plotview" ? plotSVG(pz, { after: 1, sel: pz.k === "plot" && !res.timeout ? res.v : null, ok: res.ok }) : "";
-    return `<div class="mq">${pz.q}</div>${vis}<div class="result ${res.ok ? "good" : "badx"}"><b>${res.ok ? `✅ Benar! +${res.pts} poin` : "❌ Belum tepat"}</b><div class="small">Jawaban: ${mine}</div>${res.ok ? "" : `<div class="small">Kunci: <b>${ansText(pz)}</b></div>`}</div><div class="mex">💡 <b>Pembahasan.</b> ${pz.ex}</div>`;
+    if (R.timeout && v == null) mine = "⏰ Waktu habis";
+    else if (pz.k === "mc") mine = esc(pz.o[v] ?? "-");
+    else if (pz.k === "num") mine = esc(String(v));
+    else if (pz.k === "plot") mine = pt(v);
+    else if (pz.k === "multi") mine = v && v.length ? [...v].sort((a, b) => a - b).map((i) => esc(pz.it[i])).join(" · ") : "(kosong)";
+    else if (pz.k === "mat") mine = matH([[v[0], v[1]], [v[2], v[3]]].map((r) => r.map((x) => esc(String(x)) || "?")));
+    else if (pz.k === "map") mine = v == null ? "-" : esc(pz.pts[v][0]);
+    else if (pz.k === "stack") mine = v == null ? "-" : esc(pz.L[v]);
+    const vis = pz.cube ? cubeSVG(pz.cube) : pz.k === "plot" || pz.kind2 === "plotview" ? plotSVG(pz, { after: 1, sel: pz.k === "plot" && !R.timeout ? v : null, ok: R.ok }) : pz.k === "map" ? mapSVG(pz, { after: 1, sel: v }) : pz.k === "stack" ? stackHTML(pz, { after: 1, sel: v }) : "";
+    const rev = reviewUI(pz, v), simple = !rev;
+    const head = (r, nmx) => `${nmx ? `${esc(nmx)}: ` : ""}${r.ok ? `✅ Benar! +${r.pts} poin` : r.frac >= 0.5 ? `🟡 Sebagian benar (${Math.round(r.frac * 100)}%)${r.pts ? ` ${r.pts > 0 ? "+" : ""}${r.pts} poin` : ""}` : `❌ Belum tepat${r.pts < 0 ? ` (${r.pts} poin)` : ""}`}`;
+    const lines = res.steal ? `<div>${head(res, res.wn)}</div><div>⚡ ${head(res.steal, res.steal.wn)}</div>` : `<b>${head(res)}</b>`;
+    return `<div class="mq">${pz.q}</div>${vis}<div class="result ${R.ok ? "good" : "badx"}">${lines}${res.bet > 1 ? `<div class="small">🎰 Taruhan ×${res.bet}</div>` : ""}${res.life !== undefined ? `<div class="small">❤️ Sisa nyawa: ${Math.max(0, res.life)}</div>` : ""}${simple && pz.k !== "map" && pz.k !== "stack" ? `<div class="small">Jawaban: ${mine}</div>` : ""}${simple && !R.ok ? `<div class="small">Kunci: <b>${ansText(pz)}</b></div>` : ""}</div>${rev}<div class="mex">💡 <b>Pembahasan.</b> ${pz.ex}</div>`;
   }
 
   /* ---------- mesin game ---------- */
+  const TW = {
+    race: ["🏁 Balapan", "Kumpulkan poin terbanyak; jawab cepat dan beruntun untuk bonus."],
+    taruhan: ["🎰 Taruhan", "Sebelum soal muncul, pasang taruhan ×1, ×2, atau ×3. Benar: poin dikali taruhan. Salah: kehilangan 5 × (taruhan − 1) poin."],
+    nyawa: ["❤️ Tiga Nyawa", "Setiap pemain punya 3 nyawa. Salah atau kehabisan waktu = −1 nyawa; nyawa habis = tersingkir. Yang bertahan sampai akhir mendapat +15 poin."],
+    rebut: ["⚡ Rebutan", "Jika pemain salah atau kehabisan waktu, pemain berikutnya boleh merebut soal yang sama untuk setengah poin."]
+  };
+  const KIND = { num: "isian angka", mc: "pilihan ganda", plot: "klik grafik", multi: "pilih semua yang benar", order: "susun urutan", mat: "isi matriks", bins: "kelompokkan", pairs: "jodohkan", cloze: "lengkapi kalimat", scale: "geser penggaris", map: "tunjuk peta", stack: "pilih lapisan" };
+  const SLOW = ["order", "mat", "bins", "pairs", "cloze"];
   const turnOf = (st) => st.players[st.k % st.players.length];
   const lvOf = (st) => (st.lv === "naik" ? 1 + Math.min(2, Math.floor((Math.floor(st.k / st.players.length) * 3) / st.n)) : +st.lv);
   function newTurn(st, gen) {
-    const lv = lvOf(st);
+    const lv = lvOf(st), ch = U.ch(st.chId);
     let pz = null;
-    for (let t = 0; t < 20 && !pz; t++) { try { pz = gen(lv); } catch (e) { console.error(e); } if (pz && pz.k === "mc" && (pz.o.length < 4 || pz.a < 0)) pz = null; }
-    st.pz = pz; st.plv = lv; st.res = null; st.phase = "play"; st.t0 = Date.now(); st.ends = st.t0 + st.sec * 1000 * (pz.k === "order" || pz.k === "mat" ? 1.5 : 1);
+    for (let t = 0; t < 20 && !pz; t++) {
+      try { pz = gen(lv, ch); } catch (e) { console.error(e); }
+      if (pz && pz.k === "mc" && (pz.o.length < 2 || pz.a < 0)) pz = null;
+    }
+    if (!pz) { const q = GK.drawQ(st, st.chId, lv); pz = { k: "mc", q: esc(q.q), o: q.o, a: q.a, ex: esc(q.e) }; }
+    st.pz = pz; st.plv = lv; st.res = null; st.hint = null; st.stealer = null; st.bet = 1; st.phase = "play";
+    st.dur = st.sec * 1000 * (SLOW.includes(pz.k) ? 1.5 : 1); st.t0 = Date.now(); st.ends = st.t0 + st.dur;
   }
-  function makeGame([id, name, icon, goal, col, story]) {
-    const gen = GEN[id];
-    const lane = (st, ctx) => { const top = Math.max(st.n * 26, ...st.players.map((p) => tot(st, p.id)), 1); return `<div class="mlanes" style="--mc:${col}">${st.players.map((p) => `<div class="mlane ${turnOf(st).id === p.id && st.phase !== "final" ? "cur" : ""}"><span class="mln">${U.av(p)}<b>${esc(p.name)}${ctx.me === p.id ? " (kamu)" : ""}</b></span><div class="mlt"><i style="left:${Math.min(92, (tot(st, p.id) / top) * 92)}%">${icon}</i><span class="mlg">${goal}</span></div><b class="mls">${tot(st, p.id)}</b></div>`).join("")}</div>`; };
+  function makeGame(def, gen, cfg = {}) {
+    const [id, name, icon, goal, col, story, tw0 = "race"] = def;
+    const alive = (st, p) => st.tw !== "nyawa" || (st.lives[p.id] ?? 3) > 0;
+    const who = (st) => (st.phase === "steal" ? st.players.find((p) => p.id === st.stealer) : turnOf(st));
+    const last = (st) => st.k + 1 >= st.n * st.players.length;
+    function finish(st) {
+      if (st.tw === "nyawa") st.players.forEach((p) => { if ((st.lives[p.id] ?? 3) > 0) st.totals[p.id] = tot(st, p.id) + 15; });
+      st.phase = "final";
+    }
+    function nextTurn(st) {
+      if (st.tw === "nyawa" && !st.players.some((p) => alive(st, p))) return finish(st);
+      while (!alive(st, turnOf(st))) { st.k++; if (st.k >= st.n * st.players.length) return finish(st); }
+      newTurn(st, gen);
+      if (st.tw === "taruhan") st.phase = "bet";
+    }
+    function settle(st, w, v, fr, late) {
+      const ok = fr >= 0.999, base = BASE[st.plv];
+      if (st.phase === "steal") {
+        const pts = ok ? Math.round(base / 2) + 2 : 0;
+        st.totals[w.id] = tot(st, w.id) + pts; if (ok) st.right[w.id] = (st.right[w.id] || 0) + 1;
+        st.res.steal = { who: w.id, wn: w.name, ok, v, pts, frac: fr, timeout: late };
+        st.phase = "res"; st.log.unshift(`${ok ? "⚡" : "❌"} ${w.name} ${ok ? `merebut +${pts}` : "gagal merebut"}`); st.log = st.log.slice(0, 6);
+        return;
+      }
+      const sk = ok ? (st.streak[w.id] || 0) + 1 : 0;
+      let pts = ok ? base + Math.max(0, Math.round((5 * (st.ends - Date.now())) / Math.max(1, st.ends - st.t0))) + Math.min(8, 2 * (sk - 1)) : fr >= 0.5 ? Math.round(base * fr * 0.5) : 0;
+      if (st.tw === "taruhan") pts = ok ? pts * st.bet : pts - 5 * (st.bet - 1);
+      st.streak[w.id] = sk; st.totals[w.id] = Math.max(0, tot(st, w.id) + pts); if (ok) st.right[w.id] = (st.right[w.id] || 0) + 1;
+      st.res = { ok, frac: fr, v, pts, who: w.id, wn: w.name, timeout: late, bet: st.tw === "taruhan" ? st.bet : 0 };
+      if (!ok && st.tw === "nyawa") { st.lives[w.id] = (st.lives[w.id] ?? 3) - 1; st.res.life = st.lives[w.id]; }
+      st.log.unshift(`${ok ? "✅" : late ? "⏰" : fr >= 0.5 ? "🟡" : "❌"} ${w.name} ${pts ? (pts > 0 ? "+" : "") + pts : ""} (${LVN[st.plv]})`); st.log = st.log.slice(0, 6);
+      if (!ok && st.tw === "rebut" && st.players.length > 1) {
+        const i0 = st.players.indexOf(w), nx = st.players[(i0 + 1) % st.players.length];
+        st.stealer = nx.id; st.phase = "steal"; st.hint = null; st.t0 = Date.now(); st.ends = st.t0 + Math.max(20000, st.dur * 0.6);
+        return;
+      }
+      st.phase = "res";
+    }
+    const lane = (st, ctx) => { const top = Math.max(st.n * 26, ...st.players.map((p) => tot(st, p.id)), 1); return `<div class="mlanes" style="--mc:${col}">${st.players.map((p) => `<div class="mlane ${turnOf(st).id === p.id && st.phase !== "final" ? "cur" : ""} ${alive(st, p) ? "" : "out"}"><span class="mln">${U.av(p)}<b>${esc(p.name)}${ctx.me === p.id ? " (kamu)" : ""}</b></span><div class="mlt"><i style="left:${Math.min(92, (tot(st, p.id) / top) * 92)}%">${alive(st, p) ? icon : "☠️"}</i><span class="mlg">${goal}</span>${st.tw === "nyawa" ? `<span class="mlh">${"❤️".repeat(Math.max(0, st.lives[p.id] ?? 3))}</span>` : ""}</div><b class="mls">${tot(st, p.id)}</b></div>`).join("")}</div>`; };
     Games.register({
-      id, name, icon, min: 1, max: 8, math: true,
+      id, name, icon, min: 1, max: 8, math: !!cfg.math, bab: !cfg.math,
       desc: story,
-      avail: (ch) => ch.khas === id,
+      avail: cfg.avail || ((ch) => ch.khas === id),
       options() { return [
         { id: "n", label: "Ronde per pemain", def: "5", choices: [["3", "3 ronde (cepat)"], ["5", "5 ronde"], ["8", "8 ronde"], ["12", "12 ronde (maraton)"]] },
-        { id: "sec", label: "Waktu per soal", def: "75", choices: [["45", "45 detik"], ["75", "75 detik"], ["120", "2 menit"], ["240", "4 menit (santai)"]] },
-        { id: "lv", label: "Tingkat soal", def: "naik", choices: [["naik", "Makin sulit tiap ronde"], ["1", "🟢 Mudah saja"], ["2", "🟡 Sedang saja"], ["3", "🔴 Sulit saja"]] }
+        { id: "sec", label: "Waktu per soal", def: cfg.math ? "75" : "60", choices: [["30", "30 detik (kilat)"], ["45", "45 detik"], ["60", "60 detik"], ["75", "75 detik"], ["120", "2 menit"], ["240", "4 menit (santai)"]] },
+        { id: "lv", label: "Tingkat soal", def: "naik", choices: [["naik", "Makin sulit tiap ronde"], ["1", "🟢 Mudah saja"], ["2", "🟡 Sedang saja"], ["3", "🔴 Sulit saja"]] },
+        { id: "tw", label: "Mode permainan", def: tw0, choices: Object.entries(TW).map(([k, v]) => [k, v[0] + (k === tw0 ? " (khas)" : "")]) }
       ]; },
-      init(players, chId, o) { return { players, chId, n: +o.n || 5, sec: +o.sec || 75, lv: o.lv || "naik", k: 0, phase: "intro", totals: {}, streak: {}, right: {}, pz: null, res: null, log: [] }; },
+      init(players, chId, o) { return { players, chId, n: +o.n || 5, sec: +o.sec || (cfg.math ? 75 : 60), lv: o.lv || "naik", tw: TW[o.tw] ? o.tw : tw0, k: 0, phase: "intro", totals: {}, streak: {}, right: {}, lives: {}, help: {}, used: [], pz: null, res: null, log: [] }; },
       isOver: (st) => st.phase === "final",
       reduce(st, a, from) {
-        const H = isHostAct(st, from), cur = turnOf(st);
-        if (a.type === "start" && st.phase === "intro" && H) newTurn(st, gen);
-        else if (a.type === "answer" && st.phase === "play" && (!from || from === cur.id)) {
-          const late = Date.now() > st.ends + 1500, ok = !late && check(st.pz, a.v);
-          const sk = ok ? (st.streak[cur.id] || 0) + 1 : 0, bonus = ok ? Math.max(0, Math.round((5 * (st.ends - Date.now())) / (st.ends - st.t0))) + Math.min(8, 2 * (sk - 1)) : 0, pts = ok ? BASE[st.plv] + bonus : 0;
-          st.streak[cur.id] = sk; st.totals[cur.id] = tot(st, cur.id) + pts; if (ok) st.right[cur.id] = (st.right[cur.id] || 0) + 1;
-          st.res = { ok, v: a.v, pts, who: cur.id, timeout: late }; st.phase = "res";
-          st.log.unshift(`${ok ? "✅" : "❌"} ${cur.name} ${ok ? `+${pts}` : ""} (${LVN[st.plv]})`); st.log = st.log.slice(0, 6);
-        } else if (a.type === "timeout" && st.phase === "play" && Date.now() >= st.ends - 1000) {
-          st.streak[cur.id] = 0; st.res = { ok: false, v: null, pts: 0, who: cur.id, timeout: true }; st.phase = "res";
-          st.log.unshift(`⏰ ${cur.name} kehabisan waktu`); st.log = st.log.slice(0, 6);
-        } else if (a.type === "next" && st.phase === "res" && (H || from === cur.id)) {
-          st.k++;
-          if (st.k >= st.n * st.players.length) st.phase = "final"; else newTurn(st, gen);
-        }
+        const H = isHostAct(st, from), cur = turnOf(st), w = who(st);
+        const isW = !from || (w && from === w.id), live = st.phase === "play" || st.phase === "steal";
+        if (a.type === "start" && st.phase === "intro" && H) nextTurn(st);
+        else if (a.type === "bet" && st.phase === "bet" && (!from || from === cur.id)) { st.bet = Math.max(1, Math.min(3, +a.i || 1)); st.phase = "play"; st.t0 = Date.now(); st.ends = st.t0 + st.dur; }
+        else if (a.type === "help" && live && isW) {
+          const hp = st.help[w.id] || (st.help[w.id] = { hint: 1, time: 1 });
+          if (a.t === "time" && hp.time > 0) { hp.time--; st.ends += 30000; }
+          if (a.t === "hint" && hp.hint > 0 && !st.hint) { hp.hint--; st.hint = makeHint(st.pz); }
+        } else if (a.type === "answer" && live && isW) { const late = Date.now() > st.ends + 1500; settle(st, w, a.v, late ? 0 : grade(st.pz, a.v), late); }
+        else if (a.type === "timeout" && live && Date.now() >= st.ends - 1000) settle(st, w, null, 0, true);
+        else if (a.type === "next" && st.phase === "res" && (H || from === cur.id || (st.res && st.res.steal && from === st.res.steal.who))) { st.k++; if (st.k >= st.n * st.players.length) finish(st); else nextTurn(st); }
         return st;
       },
       render(root, st, ctx) {
-        const cur = turnOf(st), mine = can(ctx, cur.id) && st.phase === "play", U_ = uiFor(st);
+        const cur = turnOf(st), w = who(st), mine = !!w && can(ctx, w.id) && (st.phase === "play" || st.phase === "steal"), U_ = uiFor(st);
         let body = "";
         if (st.phase === "intro") {
           body = `<div class="card medan-intro mintro" style="--mc:${col}"><div class="mi-icon">${icon}</div><h2>${name}</h2><p class="story">${story}</p>
-            <ul class="rules"><li>🔁 Bergiliran: tiap pemain ${st.n} soal. ${st.lv === "naik" ? "Ronde awal 🟢 mudah, lalu 🟡 sedang, dan akhirnya 🔴 sulit." : `Tingkat: ${LVN[+st.lv]}.`}</li><li>⭐ Poin: 🟢 10 · 🟡 15 · 🔴 20, ditambah bonus kecepatan (maks. +5) dan bonus beruntun (maks. +8).</li><li>♾️ Soal dibangkitkan acak, jadi tidak pernah sama. Setiap soal disertai pembahasan.</li><li>✍️ Siapkan kertas coretan. Jawaban pecahan boleh ditulis 3/4 atau 0,75.</li></ul>
+            <ul class="rules"><li>🎮 Mode: <b>${TW[st.tw][0]}</b>. ${TW[st.tw][1]}</li><li>🔁 Bergiliran: tiap pemain ${st.n} soal. ${st.lv === "naik" ? "Ronde awal 🟢 mudah, lalu 🟡 sedang, dan akhirnya 🔴 sulit." : `Tingkat: ${LVN[+st.lv]}.`}</li><li>⭐ Poin: 🟢 10 · 🟡 15 · 🔴 20, + bonus kecepatan & beruntun. Jawaban sebagian benar tetap dapat poin sebagian.</li><li>🃏 Tiap pemain punya kartu bantuan: 💡 Petunjuk ×1 dan ⏳ +30 detik ×1.</li><li>♾️ Soal diacak dari bank khas bab ini, dan setiap soal disertai pembahasan.</li>${cfg.math ? "<li>✍️ Siapkan kertas coretan. Jawaban pecahan boleh ditulis 3/4 atau 0,75.</li>" : ""}</ul>
             ${hostOK(ctx) ? `<button class="btn big" data-act="start">${icon} Mulai!</button>` : waitMsg("Menunggu host memulai…")}</div>`;
-        } else if (st.phase === "play" || st.phase === "res") {
-          const r = Math.floor(st.k / st.players.length) + 1;
-          body = `<div class="turn-banner mtb" style="--mc:${col}">${U.av(cur, 1)}<div><div class="tb-small">Ronde ${r}/${st.n} · ${LVN[st.plv]}${(st.streak[cur.id] || 0) >= 2 ? ` · 🔥 ${st.streak[cur.id]} beruntun` : ""}</div><div class="tb-name">${esc(cur.name)}${ctx.me === cur.id ? " (kamu)" : ""}</div></div>${st.phase === "play" ? timer(st.ends, 1) : ""}</div>`;
-          if (st.phase === "play") {
-            ctx.auto(st.ends, { type: "timeout" });
-            body += `<div class="card mcard">${puzzleUI(st.pz, st, mine, U_)}${!mine ? waitMsg(`${esc(cur.name)} sedang berpikir… ikut hitung di kertasmu!`) : ""}</div>`;
-          } else {
-            body += `<div class="card mcard">${resultUI(st.pz, st.res)}</div><div class="center">${hostOK(ctx) || ctx.me === cur.id ? `<button class="btn big" data-act="next">${st.k + 1 >= st.n * st.players.length ? "🏁 Lihat hasil" : "Soal berikutnya ➜"}</button>` : waitMsg("Menunggu lanjut…")}</div>`;
-          }
-        } else {
+        } else if (st.phase === "final") {
           const best = [...st.players].sort((a, b) => tot(st, b.id) - tot(st, a.id))[0];
-          body = `<div class="card win"><div class="big-emoji">${goal}</div><h2>${esc(best.name)} juara ${name}!</h2><p>${st.players.map((p) => `${esc(p.name)}: ${st.right[p.id] || 0}/${st.n} benar`).join(" · ")}</p></div>${st.players.length > 1 ? finalPyr(st) : ""}`;
+          body = `<div class="card win"><div class="big-emoji">${goal}</div><h2>${esc(best.name)} juara ${name}!</h2><p>${st.players.map((p) => `${esc(p.name)}: ${st.right[p.id] || 0} benar${st.tw === "nyawa" ? ` · ${(st.lives[p.id] ?? 3) > 0 ? "bertahan ❤️ +15" : "tersingkir"}` : ""}`).join(" · ")}</p></div>${st.players.length > 1 ? finalPyr(st) : ""}`;
+        } else {
+          const r = Math.floor(st.k / st.players.length) + 1, steal = st.phase === "steal";
+          body = `<div class="turn-banner mtb" style="--mc:${col}">${U.av(steal ? w : cur, 1)}<div><div class="tb-small">${steal ? "⚡ REBUTAN" : `Ronde ${r}/${st.n}`} · ${LVN[st.plv]} · ${KIND[st.pz.k] || ""}${(st.streak[cur.id] || 0) >= 2 && !steal ? ` · 🔥 ${st.streak[cur.id]}` : ""}${st.bet > 1 && !steal ? ` · 🎰 ×${st.bet}` : ""}</div><div class="tb-name">${esc((steal ? w : cur).name)}${ctx.me === (steal ? w : cur).id ? " (kamu)" : ""}</div></div>${st.phase === "play" || steal ? timer(st.ends, 1) : ""}</div>`;
+          if (st.phase === "bet") {
+            body += `<div class="card mcard center"><h3>🎰 Pasang taruhan</h3><p>Soal berikutnya: <b>${KIND[st.pz.k]}</b> · ${LVN[st.plv]}. Seberapa yakin kamu?</p>${can(ctx, cur.id) ? `<div class="bbet">${[1, 2, 3].map((b) => `<button class="btn ${b === 1 ? "ghost" : ""}" data-act="bet" data-i="${b}">×${b}<small>${b === 1 ? "aman" : `salah −${5 * (b - 1)}`}</small></button>`).join("")}</div>` : waitMsg(`${esc(cur.name)} sedang memasang taruhan…`)}</div>`;
+          } else if (st.phase === "play" || steal) {
+            ctx.auto(st.ends, { type: "timeout" });
+            const hp = st.help[w.id] || { hint: 1, time: 1 };
+            const helps = mine ? `<div class="bhelp"><button class="btn sm ghost" data-act="help" data-t="hint" ${hp.hint > 0 && !st.hint ? "" : "disabled"}>💡 Petunjuk (${hp.hint})</button><button class="btn sm ghost" data-act="help" data-t="time" ${hp.time > 0 ? "" : "disabled"}>⏳ +30 detik (${hp.time})</button></div>` : "";
+            body += `${steal ? `<div class="tag">⚡ ${esc(cur.name)} belum tepat. ${esc(w.name)} boleh merebut untuk setengah poin!</div>` : ""}<div class="card mcard">${puzzleUI(st.pz, st, mine, U_)}${helps}${!mine ? waitMsg(`${esc(w.name)} sedang berpikir… ikut pikirkan jawabannya!`) : ""}</div>`;
+          } else {
+            const ctl = hostOK(ctx) || ctx.me === cur.id || (st.res && st.res.steal && ctx.me === st.res.steal.who);
+            body += `<div class="card mcard">${resultUI(st.pz, st.res)}</div><div class="center">${ctl ? `<button class="btn big" data-act="next">${last(st) ? "🏁 Lihat hasil" : "Soal berikutnya ➜"}</button>` : waitMsg("Menunggu lanjut…")}</div>`;
+          }
         }
-        layout(root, `${lane(st, ctx)}${body}`, `<h4>${icon} Skor</h4>${board(st, ctx, { cur: st.phase === "final" ? null : cur.id })}${st.log.length ? `<div class="log small">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="legend">Poin: 🟢 10 · 🟡 15 · 🔴 20 + bonus cepat & beruntun</div>`);
+        layout(root, `${lane(st, ctx)}${body}`, `<h4>${icon} Skor</h4>${board(st, ctx, { cur: st.phase === "final" ? null : cur.id })}${st.log.length ? `<div class="log small">${st.log.map((l) => `<div>${esc(l)}</div>`).join("")}</div>` : ""}<div class="legend">${TW[st.tw][0]} · Poin: 🟢 10 · 🟡 15 · 🔴 20 + bonus</div>`);
         /* input keypad / keyboard */
         const ins = root.querySelectorAll(".min");
         ins.forEach((inp) => {
@@ -815,6 +966,9 @@
           inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); root.querySelector('[data-act="submit"]').click(); } };
         });
         if (mine && ins.length && matchMedia("(pointer:fine)").matches) { const el = root.querySelector(`#mi${U_.af}`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+        root.querySelectorAll("select[data-p]").forEach((s) => (s.onchange = () => { U_.p[+s.dataset.p] = s.value === "" ? null : +s.value; }));
+        const rg = root.querySelector("#bsr");
+        if (rg) rg.oninput = () => { U_.sc = +rg.value; const o = root.querySelector("#bsv"); if (o) o.textContent = sFmt(st.pz, U_.sc); };
         bindClicks(root, ctx, (a, b) => {
           const pz = st.pz;
           if (a.type === "key") {
@@ -824,35 +978,44 @@
             return false;
           }
           if (a.type === "sel") { const [x, y] = b.dataset.t.split(",").map(Number); U_.sel = [x, y]; GK.rerender(); return false; }
+          if (a.type === "msel") { U_.sel = a.i; GK.rerender(); return false; }
+          if (a.type === "bin") { U_.b[a.i] = a.c; GK.rerender(); return false; }
+          if (a.type === "nudge") { U_.sc = clampS(pz, Math.round(((U_.sc ?? pz.min) + a.i * pz.step) / pz.step) * pz.step); if (rg) rg.value = U_.sc; const o = root.querySelector("#bsv"); if (o) o.textContent = sFmt(pz, U_.sc); return false; }
           if (a.type === "tog") { U_.m = U_.m.includes(a.i) ? U_.m.filter((x) => x !== a.i) : [...U_.m, a.i]; GK.rerender(); return false; }
           if (a.type === "ord") { if (!U_.seq.includes(a.i)) U_.seq.push(a.i); GK.rerender(); return false; }
           if (a.type === "ordreset") { U_.seq = []; GK.rerender(); return false; }
           if (a.type === "answer") { a.v = a.i; delete a.i; return; }
           if (a.type === "submit") {
             a.type = "answer";
+            const need = (arr, n, msg) => { if (pz.a.some((_, i) => arr[i] == null)) { toastMsg(msg); return false; } return true; };
             if (pz.k === "num") { if (!U_.f[0].trim()) return false; a.v = U_.f[0]; }
             else if (pz.k === "mat") { if (U_.f.some((x) => !String(x).trim())) { toastMsg("Isi keempat sel matriks dulu."); return false; } a.v = U_.f.slice(); }
             else if (pz.k === "plot") { if (!U_.sel) return false; a.v = U_.sel; }
+            else if (pz.k === "map") { if (U_.sel === null) return false; a.v = U_.sel; }
             else if (pz.k === "multi") a.v = U_.m.slice();
             else if (pz.k === "order") { if (U_.seq.length !== pz.it.length) return false; a.v = U_.seq.slice(); }
+            else if (pz.k === "bins") { if (!need(U_.b, 0, "Kelompokkan semua butir dulu.")) return false; a.v = pz.a.map((_, i) => U_.b[i]); }
+            else if (pz.k === "pairs" || pz.k === "cloze") { if (!need(U_.p, 0, "Lengkapi semua pilihan dulu.")) return false; a.v = pz.a.map((_, i) => U_.p[i]); }
+            else if (pz.k === "scale") a.v = U_.sc ?? pz.min;
           }
         });
       },
       bot(st, pid, p) {
         const cur = turnOf(st);
-        if (cur.id !== pid) return null;
-        if (st.phase === "play") {
-          const key = pid + ":" + st.k + ":" + st.uid, pp = Math.max(0.2, p - (st.plv - 1) * 0.07), knows = botRand(key) < pp;
-          const span = st.ends - st.t0, d = Math.min(span * 0.85, (3500 + st.plv * 3000 + botRand(key + "t") * 5000) * botSpeed(st, pid));
-          return { a: { type: "answer", v: knows ? (st.pz.k === "mat" ? st.pz.a.flat() : st.pz.a) : wrongOf(st.pz) }, at: st.t0 + d };
+        if (st.phase === "bet" && cur.id === pid) return { a: { type: "bet", i: p > 0.8 ? 3 : p > 0.55 ? 2 : 1 }, d: 1400 };
+        if ((st.phase === "play" && cur.id === pid) || (st.phase === "steal" && st.stealer === pid)) {
+          const key = pid + ":" + st.k + ":" + st.uid + st.phase, pp = Math.max(0.2, p - (st.plv - 1) * 0.07), knows = botRand(key) < pp;
+          const span = st.ends - st.t0, d = Math.min(span * 0.85, (3000 + st.plv * 2500 + botRand(key + "t") * 4500) * botSpeed(st, pid));
+          return { a: { type: "answer", v: knows ? corr(st.pz) : wrongOf(st.pz) }, at: st.t0 + d };
         }
-        if (st.phase === "res" && st.players.every((x) => (st.bots || {})[x.id] || x.id !== cur.id)) return { a: { type: "next" }, d: 4200 };
+        const bot = (id) => !!(st.bots || {})[id];
+        if (st.phase === "res" && bot(cur.id) && (!st.res || !st.res.steal || bot(st.res.steal.who) || true)) return { a: { type: "next" }, d: 4200 };
         return null;
       }
     });
   }
   const toastMsg = (t) => { if (window.toast) window.toast(t); };
-  DEF.forEach(makeGame);
-  /* untuk pengujian & latihan */
-  GK.MTK = { GEN, check, wrongOf, ansText, DEF };
+  DEF.forEach((d) => makeGame(d, GEN[d[0]], { math: 1 }));
+  /* dipakai game khas bab lain (games-bab*.js) & pengujian */
+  GK.MTK = { GEN, check, grade, wrongOf, ansText, corr, makeHint, DEF, makeGame, MAPS: {}, h: { ri, pick, esc, fmtN, n2, rp, mc, num } };
 })();

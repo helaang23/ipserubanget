@@ -46,18 +46,35 @@
 
   /* ---------- 🗺️ Rebut Wilayah ---------- */
   G("wilayah").bot = function (st, pid, p) {
-    const ids = st.players.map((x) => x.id), cur = ids[st.turn], A = st.act, N = st.map.nodes;
-    if (st.phase === "duel" && A && (pid === cur || pid === A.def) && A.ans[pid] === undefined) return { a: { type: "answer", i: botAns(A.q, p, pid + ":" + st.done) }, d: think(st, pid, 3000) };
+    const W = GK.WL, ids = W.ids(st), cur = ids[st.turn], A = st.act, N = st.map.nodes;
+    const ans = (q, k) => ({ a: { type: "answer", i: botAns(q, p, pid + ":" + k) }, d: think(st, pid, 2800) });
+    if (st.phase === "duel" && A && (pid === cur || pid === A.def) && A.ans[pid] === undefined) return ans(A.q, "d" + st.rnd + A.i + st.atks);
     if (cur !== pid) return null;
-    if (st.phase === "pick") {
-      const adj = (i) => st.map.edges.filter((e) => e.includes(i)).map((e) => (e[0] === i ? e[1] : e[0]));
-      const tg = N.map((_, i) => i).filter((i) => st.own[i] !== pid && adj(i).some((j) => st.own[j] === pid));
-      if (!tg.length) return { a: { type: "pass" }, d: 1500 };
-      const i = pickW(tg, (i) => (N[i].v + 1) * (st.own[i] ? (st.homes.includes(i) ? 0.3 : 0.4 + p) : 1.6));
-      return { a: { type: "atk", i }, d: think(st, pid, 1600) };
+    if (st.phase === "draft") return st.logi || Math.random() > 0.35 + p * 0.5 ? { a: { type: "autoPlace" }, d: think(st, pid, 1500) } : { a: { type: "logi" }, d: think(st, pid, 1200) };
+    if (st.phase === "lq") return ans(A.q, "l" + st.rnd);
+    if (st.phase === "q") return ans(A.q, "q" + st.rnd + A.i + st.atks);
+    if (st.phase === "res") return { a: { type: "next" }, d: 3600 };
+    if (st.phase === "attack") {
+      let best = null;
+      N.forEach((_, f) => { if (!W.canFrom(st, pid, f)) return; W.adj(st, f).forEach((t) => {
+        if (st.own[t] === pid) return;
+        const Ap = st.tr[f], Dp = W.defPow(st, t, !!st.own[t] && Math.random() < 0.6);
+        const reg = st.map.regs[N[t].reg], regGain = reg && reg.ids.every((i) => i === t || st.own[i] === pid) ? 3 : 0;
+        const sc = (Ap - Dp) * (0.6 + p) + N[t].v + regGain + (st.own[t] && st.cap[st.own[t]] === t ? 4 : 0) + (st.own[t] ? 0.5 : 0);
+        if (Ap > Dp - (p < 0.5 ? 1 : 0) && (!best || sc > best[2])) best = [f, t, sc];
+      }); });
+      if (!best || st.atks >= st.maxAtk) return { a: { type: "endAtk" }, d: think(st, pid, 1200) };
+      if (st.sel !== best[0]) return { a: { type: "from", i: best[0] }, d: think(st, pid, 1100) };
+      return { a: { type: "atk", i: best[1] }, d: think(st, pid, 1300) };
     }
-    if (st.phase === "q") return { a: { type: "answer", i: botAns(A.q, p, pid + ":" + st.done) }, d: think(st, pid, 2600) };
-    if (st.phase === "res") return { a: { type: "next" }, d: 3800 };
+    if (st.phase === "move") {
+      const front = (i) => W.adj(st, i).some((j) => st.own[j] !== pid);
+      let mv = null;
+      N.forEach((_, f) => { if (!W.canMove(st, pid, f) || front(f)) return; const t = W.adj(st, f).find((j) => st.own[j] === pid && front(j)); if (t !== undefined && (!mv || st.tr[f] > st.tr[mv[0]])) mv = [f, t]; });
+      if (!mv) return { a: { type: "endTurn" }, d: think(st, pid, 1200) };
+      if (st.sel !== mv[0]) return { a: { type: "mfrom", i: mv[0] }, d: think(st, pid, 1000) };
+      return { a: { type: "mto", i: mv[1] }, d: think(st, pid, 1000) };
+    }
     return null;
   };
 
