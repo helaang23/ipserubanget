@@ -1,0 +1,4 @@
+/* Font disimpan lokal agar tampilan tetap sama saat offline (situs & APK).
+   Baloo 2 dan Plus Jakarta Sans: SIL Open Font License 1.1 (Google Fonts). */
+@font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(../fonts/baloo2.woff2) format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(../fonts/jakarta.woff2) format("woff2"); }

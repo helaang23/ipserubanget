@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <title>IPSeru! — Belajar SMA Lewat Game</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="IPSeru!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 157 bab Sosiologi, Geografi, Ekonomi, PPKn (termasuk bab ideologi), Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris. Setiap bab punya materi, glosarium, bank soal 50+ butir, soal HOTS, dan game khas. Ada Simulasi TKA SMA (pilih PTN dan prodi soshum, mapel pilihan, waktu sesuai ketentuan, skor 200–800, predikat, peluang lulus, analisis penguasaan bab). Main sendiri offline, melawan bot, LCC, satu perangkat, atau online.">
+  <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris SMA lewat game. 157 bab, bank soal 50+ per bab, Simulasi TKA dengan peluang lulus PTN, bot, LCC, serta mode offline dan online.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔺</text></svg>">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hdr">
+    <a href="#/" class="logo"><span class="logo-i">🔺</span><span>IPS<em>eru!</em></span></a>
+    <nav><a href="#/">📚 Materi</a><a href="#/acak">🎡 Putar Acak</a><a href="#/maraton">🏃 Maraton</a><a href="#/arena">🤖 Lawan Bot</a><a href="#/lcc">🏆 LCC</a><a href="#/online">🌐 Online</a></nav>
+    <div id="hdr-online"></div>
+    <div id="hdr-prof"></div>
+  </header>
+  <main id="app"></main>
+  <nav class="tabbar" aria-label="Navigasi utama"><a href="#/" data-tb="home"><i>🏠</i>Beranda</a><a href="#/arena" data-tb="arena"><i>🤖</i>Bot</a><a href="#/acak" data-tb="acak"><i>🎡</i>Acak</a><a href="#/maraton" data-tb="maraton"><i>🏃</i>Maraton</a><a href="#/online" data-tb="online"><i>🌐</i>Online</a></nav>
+  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, B. Indonesia, dan B. Inggris SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll.<span class="apk-dl"> · <a href="https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk" rel="noopener">📱 Unduh APK Android (offline)</a></span> · <a href="#/pasang">Cara pasang aplikasi</a></footer>
+  <script>if (location.protocol === "file:") document.querySelectorAll(".apk-dl").forEach(function (e) { e.remove(); });</script>
+  <script src="js/polyfill.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/content-pkn.js"></script>
+  <script src="js/content-sejarah.js"></script>
+  <script src="js/content-khas.js"></script>
+  <script src="js/content-sos2.js"></script>
+  <script src="js/content-geo2.js"></script>
+  <script src="js/content-eko2.js"></script>
+  <script src="js/content-pkn2.js"></script>
+  <script src="js/content-ideologi.js"></script>
+  <script src="js/content-sej2.js"></script>
+  <script src="js/content-islam.js"></script>
+  <script src="js/content-seru.js"></script>
+  <script src="js/content-mtk1.js"></script>
+  <script src="js/content-mtk2.js"></script>
+  <script src="js/content-mtk3.js"></script>
+  <script src="js/content-bindo.js"></script>
+  <script src="js/content-bing.js"></script>
+  <script src="js/content-glos.js"></script>
+  <script src="js/content-hots1.js"></script>
+  <script src="js/content-hots2.js"></script>
+  <script src="js/content-hots3.js"></script>
+  <script src="js/content-hots4.js"></script>
+  <script src="js/content-hots5.js"></script>
+  <script src="js/content-bank.js"></script>
+  <script src="js/avatar.js"></script>
+  <script src="js/games.js"></script>
+  <script src="js/games-party.js"></script>
+  <script src="js/games-khas.js"></script>
+  <script src="js/games-otak.js"></script>
+  <script src="js/games-seru.js"></script>
+  <script src="js/games-bot.js"></script>
+  <script src="js/games-solo.js"></script>
+  <script src="js/games-mtk.js"></script>
+  <script src="js/games-bab.js"></script>
+  <script src="js/games-bab-sos.js"></script>
+  <script src="js/games-bab-geo.js"></script>
+  <script src="js/games-bab-eko.js"></script>
+  <script src="js/games-bab-pkn.js"></script>
+  <script src="js/games-bab-ideo.js"></script>
+  <script src="js/games-bab-sej.js"></script>
+  <script src="js/games-bab-bahasa.js"></script>
+  <script src="js/games-dunia.js"></script>
+  <script src="js/vendor/peerjs.min.js"></script>
+  <script src="js/hub.js"></script>
+  <script src="js/tka-data.js"></script>
+  <script src="js/tka.js"></script>
+  <script src="js/pasang.js"></script>
+  <script src="js/app.js"></script>
+  <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
+</body>
+</html>
