@@ -164,7 +164,7 @@
     }).observe(app, { childList: true });
 
     /* ---------- Pusat tutorial ---------- */
-    const VID = location.protocol === "file:" ? "https://helaang23.github.io/ipserubanget/public/video/" : "video/";
+    const VID = location.protocol === "file:" ? "https://helaang23.github.io/ipserubanget/video/" : "video/";
     route(/^\/tutorial(?:\/([\w-]+))?$/, (gid) => {
       if (gid && Games.get(gid)) {
         app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a> › <a href="#/tutorial">Tutorial</a> › ${esc(Games.get(gid).name)}</div><section class="card tt-page">${html(gid)}
