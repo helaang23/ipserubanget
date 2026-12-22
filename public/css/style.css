@@ -1376,3 +1376,6 @@ body.tka-on .tu-fab, body.tu-hide .tu-fab { display: none; }
 @media (max-width: 520px) { .ug-stats { grid-template-columns: repeat(2, 1fr); } }
 .kr-tw { overflow-x: auto; } .kr-t { width: 100%; border-collapse: collapse; font-size: .88rem; } .kr-t th, .kr-t td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .kr-t th { font-size: .75rem; color: var(--mut); } .kr-t td:last-child, .kr-t th:last-child { text-align: right; white-space: nowrap; } .kr-t small { color: var(--mut); } .kr-t a { text-decoration: none; }
 .kr-note p { font-size: .9rem; }
+/* Kotak saran: tombol kirim + WhatsApp */
+.sr-acts{display:flex;flex-wrap:wrap;gap:10px}.sr-acts .btn{flex:1 1 200px}
+.sr-wa{background:#25d366!important;color:#fff!important;border-color:#1ebe5b!important}

@@ -165,14 +165,33 @@
     window.Tutor = { open: (q) => { toggle(true); if (q) ask(q); }, search, offline };
 
     /* ---------------- 📮 Kotak saran ---------------- */
-    async function sendSaran(item) {
-      if (!PX()) throw new Error("not_configured");
+    const CFG = () => window.IPSERU_CFG || {};
+    const saranText = (it) => `📮 Saran IPSeru! (${it.jenis})\nDari: ${it.nama || "Anonim"}${it.kontak ? " · " + it.kontak : ""}\n\n${it.pesan}\n\nHalaman: ${it.hal || "-"} · ${it.ua || ""}`;
+    async function viaProxy(item) {
       const r = await fetch(PX() + "/saran", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "gagal");
     }
+    async function viaEmail(item) {
+      const r = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(CFG().email), {
+        method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _subject: "📮 Saran IPSeru: " + item.jenis + " dari " + (item.nama || "Anonim"), _template: "table", _captcha: "false", Nama: item.nama || "Anonim", Kontak: item.kontak || "-", Jenis: item.jenis, Pesan: item.pesan, Halaman: item.hal || "-", Perangkat: item.ua || "-", Waktu: new Date(item.t || Date.now()).toLocaleString("id-ID") })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || String(j.success) !== "true") throw new Error(/activat/i.test(j.message || "") ? "activate" : "gagal");
+    }
+    async function sendSaran(item) {
+      let err = new Error("not_configured");
+      if (PX()) { try { return await viaProxy(item); } catch (e) { err = e; if (e.message === "empty") throw e; } }
+      if (CFG().email) { try { return await viaEmail(item); } catch (e) { err = e; } }
+      throw err;
+    }
+    const waUrl = (it) => "https://wa.me/" + String(CFG().wa).replace(/\D/g, "") + "?text=" + encodeURIComponent(saranText(it));
+    function openWA(it) { const u = waUrl(it); if (location.protocol === "file:") location.href = u; else { const w = window.open(u, "_blank"); if (w) { try { w.opener = null; } catch (e) {} } else location.href = u; } }
+    const RATE = "ipseru-saran-rate";
+    function rateOk() { const now = Date.now(), a = (store.get(RATE) || []).filter((x) => now - x < 3600e3); if (a.length >= 5) return false; a.push(now); store.set(RATE, a); return true; }
     async function flush() {
-      const q = store.get(SQ) || []; if (!q.length || !PX() || !navigator.onLine) return;
+      const q = store.get(SQ) || []; if (!q.length || !(PX() || CFG().email) || !navigator.onLine) return;
       let sent = 0;
       for (const it of q) { try { await sendSaran(it); sent++; } catch { break; } }
       store.set(SQ, q.slice(sent));
@@ -182,27 +201,32 @@
     route(/^\/saran$/, () => {
       const nm = (A.Profile && A.Profile.d && A.Profile.d.name) || "";
       const q = store.get(SQ) || [];
-      app.innerHTML = `<section class="tka-hero"><small>Kotak saran</small><h1>📮 Kirim Saran ke Tim IPSeru</h1><p>Saran, laporan bug, soal yang keliru, atau ide materi baru: semuanya langsung dikirim ke WhatsApp admin IPSeru.</p></section>
+      app.innerHTML = `<section class="tka-hero"><small>Kotak saran</small><h1>📮 Kirim Saran ke Tim IPSeru</h1><p>Saran, laporan bug, soal yang keliru, atau ide materi baru: semuanya langsung dikirim ke tim IPSeru. Bisa juga lewat WhatsApp.</p></section>
       <section class="tka-card"><form id="sr-f">
         <div class="tka-2"><label class="tka-f"><span>Nama (opsional)</span><input id="sr-n" maxlength="60" value="${esc(nm)}" placeholder="Anonim"></label>
         <label class="tka-f"><span>Kontak untuk dibalas (opsional)</span><input id="sr-k" maxlength="80" placeholder="No. WA / email"></label></div>
         <div class="tka-f"><span>Jenis</span><div class="seg" id="sr-j">${["Saran", "Bug / error", "Soal keliru", "Materi baru", "Lainnya"].map((x, i) => `<button type="button" data-j="${x}" class="${i ? "" : "on"}">${x}</button>`).join("")}</div></div>
         <label class="tka-f"><span>Pesan</span><textarea id="sr-p" rows="6" maxlength="1500" placeholder="Tulis saranmu. Untuk bug/soal keliru, sebutkan bab, game, dan langkah kejadiannya."></textarea></label>
         <p class="muted small">Pesan dikirim bersama nama halaman dan jenis perangkat (tanpa data pribadi lain). Maksimal 5 pesan per jam.</p>
-        <button class="btn big" id="sr-go" type="submit">📨 Kirim saran</button></form>
+        <div class="sr-acts"><button class="btn big" id="sr-go" type="submit">📨 Kirim saran</button>
+        ${CFG().wa ? `<button class="btn big ghost sr-wa" id="sr-wa" type="button">💬 Kirim lewat WhatsApp</button>` : ""}</div></form>
         ${q.length ? `<p class="tka-note" style="padding:10px;border-radius:12px;margin-top:12px">⏳ ${q.length} saran masih menunggu dikirim dan akan terkirim otomatis.</p>` : ""}</section>`;
       let jenis = "Saran";
       app.querySelectorAll("[data-j]").forEach((b) => (b.onclick = () => { jenis = b.dataset.j; app.querySelectorAll("[data-j]").forEach((x) => x.classList.toggle("on", x === b)); }));
+      const form = () => ({ nama: app.querySelector("#sr-n").value.trim(), kontak: app.querySelector("#sr-k").value.trim(), jenis, pesan: app.querySelector("#sr-p").value.trim(), hal: sessionStorage.getItem("ipseru-lasthash") || location.hash, ua: (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || "", t: Date.now() });
+      const wb = app.querySelector("#sr-wa");
+      if (wb) wb.onclick = () => { const it = form(); if (it.pesan.length < 5) return toast("Tulis pesan minimal 5 huruf ya."); openWA(it); };
       app.querySelector("#sr-f").onsubmit = async (e) => {
         e.preventDefault();
         const pesan = app.querySelector("#sr-p").value.trim();
         if (pesan.length < 5) return toast("Tulis pesan minimal 5 huruf ya.");
         const it = { nama: app.querySelector("#sr-n").value.trim(), kontak: app.querySelector("#sr-k").value.trim(), jenis, pesan, hal: (document.referrer ? "" : "") + (sessionStorage.getItem("ipseru-lasthash") || location.hash), ua: (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || "", t: Date.now() };
+        if (!rateOk()) return toast("⏳ Maksimal 5 saran per jam. Coba lagi nanti, atau kirim lewat WhatsApp.");
         const b = app.querySelector("#sr-go"); b.disabled = true; b.textContent = "Mengirim…";
         try { await sendSaran(it); toast("✅ Terkirim! Terima kasih atas saranmu 🙏"); A.confetti && A.confetti(); app.querySelector("#sr-p").value = ""; }
         catch (er) {
           if (er.message === "empty") toast("Pesan terlalu pendek.");
-          else { const qq = store.get(SQ) || []; qq.push(it); store.set(SQ, qq.slice(-30)); toast(er.message === "busy" ? "⏳ Terlalu banyak saran dalam 1 jam. Saranmu disimpan dan dikirim nanti." : "💾 Saran disimpan di perangkat dan akan dikirim otomatis begitu layanan tersambung."); }
+          else { const qq = store.get(SQ) || []; qq.push(it); store.set(SQ, qq.slice(-30)); toast(er.message === "busy" ? "⏳ Terlalu banyak saran dalam 1 jam. Saranmu disimpan dan dikirim nanti." : "💾 Saran disimpan di perangkat dan dikirim otomatis nanti. Mau sekarang? Tekan 💬 Kirim lewat WhatsApp."); }
         }
         b.disabled = false; b.textContent = "📨 Kirim saran";
       };

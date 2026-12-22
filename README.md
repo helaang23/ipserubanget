@@ -7,7 +7,7 @@
 ## 🆕 Kak Seru (chatbot), Kotak Saran → WhatsApp, Tutorial, Unggah materi, Peta kurikulum
 
 - **🤖 Kak Seru**: tombol *Tanya* di setiap halaman. Kak Seru menjawab dari materi bab tanpa internet (definisi, penjelasan, latihan soal A–E, kalkulator) dan menautkan bab sumbernya. Bila proxy dipasang dengan `ANTHROPIC_API_KEY`, ia beralih ke **mode AI** (Claude) dengan konteks dari materi IPSeru.
-- **💬 Kotak Saran** (`#/saran`): saran langsung terkirim ke WhatsApp pengelola lewat gateway Fonnte di Cloudflare Worker (`proxy/`). Nomor tujuan disimpan sebagai *secret* Worker, bukan di kode. Saat offline, saran diantrekan lalu dikirim otomatis.
+- **💬 Kotak Saran** (`#/saran`): saran otomatis terkirim ke Gmail pengelola lewat [FormSubmit](https://formsubmit.co) (perlu klik *Activate* sekali di email pertama), plus tombol **Kirim lewat WhatsApp** (wa.me). Bila proxy `proxy/` dipasang, saran juga bisa diteruskan otomatis ke WhatsApp lewat Fonnte. Atur di `public/js/config.js`. Saat offline, saran diantrekan lalu dikirim otomatis.
 - **🎓 Tutorial & simulasi** (`#/tutorial`): setiap game punya panduan cara main dan simulasi otomatis dengan soal sungguhan. Tutorial muncul sebelum pertama kali bermain, dan tombol *❓ Cara main* selalu tersedia.
 - **📤 Unggah materi** (`#/unggah`): PDF, DOCX, PPTX, TXT/MD/CSV/JSON diubah menjadi bab baru (mapel *Materiku*). Soal pilihan ganda dan kuncinya, subbab, dan definisi dikenali otomatis, lalu bab itu bisa dimainkan di semua game, termasuk online.
 - **🧭 Peta kurikulum** (`#/kurikulum`): pemetaan bab ke lingkup CP Fase E/F (Keputusan Kepala BSKAP No. 046/H/KR/2025). Setiap bab kini punya **≥110 soal**.
