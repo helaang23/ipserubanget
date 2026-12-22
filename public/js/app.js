@@ -125,6 +125,10 @@
       <a href="#/lcc"><i>🏆</i><b>LCC</b><small>Cerdas cermat + bel</small></a>
       <a href="#/online"><i>🌐</i><b>Online</b><small>Main + voice call</small></a>
       <a href="#/karakter"><i>🎨</i><b>Karakter</b><small>Rambut, baju, latar</small></a>
+      <a href="#/tutorial"><i>🎓</i><b>Tutorial Game</b><small>Cara main + simulasi</small></a>
+      <a href="#/unggah"><i>📤</i><b>Unggah Materi</b><small>PDF/Word → game</small></a>
+      <a href="#/kurikulum"><i>🧭</i><b>Peta Kurikulum</b><small>CP resmi ↔ bab</small></a>
+      <a href="#/saran"><i>📮</i><b>Kirim Saran</b><small>Langsung ke admin</small></a>
       <a href="#/pasang"><i>📲</i><b>Pasang App</b><small>Android, iPhone, PC</small></a>
     </section>
     <a class="hm-tka" href="#/tka"><i>🎯</i><div><b>Simulasi TKA SMA</b><small>Pilih PTN & prodi · ujian berwaktu · skor 200–800 · peluang lulus</small></div><span>›</span></a>
@@ -468,7 +472,24 @@
      - "p2p"   : WebRTC lewat PeerJS. Perangkat host menjadi "server" room, sehingga
                  situs bisa di-hosting statis (mis. GitHub Pages) dan tetap bisa main online. */
   const qs = new URLSearchParams(location.search);
-  const PEER_OPTS = (() => { const o = { debug: 0 }; const x = qs.get("peer"); if (x) { const [h, pt] = x.split(":"); Object.assign(o, { host: h, port: +pt || 9000, path: "/", secure: false }); } return o; })();
+  // Banyak HP (jaringan seluler/CGNAT, Wi-Fi sekolah) tidak bisa tersambung langsung: siapkan beberapa STUN
+  // dan server relay (TURN). Bila proxy IPSeru terpasang, kredensial TURN Cloudflare diambil dari /ice.
+  const ICE_BASE = [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun2.l.google.com:19302"] },
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" }
+  ];
+  const PEER_OPTS = (() => { const o = { debug: 0, pingInterval: 4000, config: { iceServers: ICE_BASE.slice(), sdpSemantics: "unified-plan" } }; const x = qs.get("peer"); if (x) { const [h, pt] = x.split(":"); Object.assign(o, { host: h, port: +pt || 9000, path: "/", secure: false }); } return o; })();
+  const iceReady = (async () => {
+    const px = (window.IPSERU_CFG || {}).proxy; if (!px) return;
+    try {
+      const c = store.get("ipseru-ice"); let ice = c && c.exp > Date.now() ? c.ice : null;
+      if (!ice) { const r = await fetch(px.replace(/\/$/, "") + "/ice", { method: "POST" }); const j = await r.json(); if (j && Array.isArray(j.iceServers) && j.iceServers.length) { ice = j.iceServers; store.set("ipseru-ice", { ice, exp: Date.now() + 6 * 3600e3 }); } }
+      if (ice) PEER_OPTS.config.iceServers = ICE_BASE.concat(ice);
+    } catch {}
+  })();
+  const NETERR = /^(network|server-error|socket-error|socket-closed|disconnected)$/;
+  const netMsg = (t) => (NETERR.test(t) ? "Tidak bisa menghubungi server penghubung. Periksa internet (matikan VPN/penghemat data) lalu coba lagi." : "Gagal terhubung (" + t + ")");
   const rid = () => Math.random().toString(36).slice(2, 10);
   const newCode = () => Array.from({ length: 5 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
   const myAv = () => Profile.d.av || null;
@@ -515,7 +536,8 @@
     status(t) { const s = $("#net-st"); if (s) s.textContent = t; },
 
     /* ----- P2P: host ----- */
-    p2pHost(saved, tries = 0) {
+    async p2pHost(saved, tries = 0) {
+      await Promise.race([iceReady, new Promise((r) => setTimeout(r, 2500))]);
       return new Promise((ok, bad) => {
         const peer = new Peer("ipseru-" + saved.code, PEER_OPTS);
         let opened = false;
@@ -526,7 +548,9 @@
           this.saveHost(); this.hostLobby(); renderHeader(); ok();
         });
         peer.on("connection", (c) => {
-          c.on("data", (m) => this.hostRecv(c, m));
+          c.last = Date.now();
+          c.on("data", (m) => { c.last = Date.now(); if (m && m.t === "pong") return; this.hostRecv(c, m); });
+          c.on("error", () => {});
           c.on("close", () => { for (const [id, x] of Object.entries(this.conns)) if (x === c) { delete this.conns[id]; delete this.room.voice[id]; } this.hostLobby(); });
         });
         peer.on("disconnected", () => { if (this.peer === peer) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
@@ -535,7 +559,8 @@
             try { peer.destroy(); } catch {}
             if (e.type === "unavailable-id" && saved.players && tries < 8) return setTimeout(() => this.p2pHost(saved, tries + 1).then(ok, bad), 2500);
             if (e.type === "unavailable-id" && !saved.players) { saved.code = newCode(); return this.p2pHost(saved, tries + 1).then(ok, bad); }
-            bad(new Error(e.type === "network" || e.type === "server-error" || e.type === "socket-error" ? "Tidak bisa menghubungi server penghubung. Periksa internet lalu coba lagi." : "Gagal membuat room (" + e.type + ")"));
+            if (NETERR.test(e.type) && tries < 3) return setTimeout(() => this.p2pHost(saved, tries + 1).then(ok, bad), 2000 * (tries + 1));
+            bad(new Error(NETERR.test(e.type) ? netMsg(e.type) : "Gagal membuat room (" + e.type + ")"));
           }
         });
       });
@@ -578,38 +603,54 @@
     },
 
     /* ----- P2P: tamu ----- */
-    p2pJoin(code, name, old, tries = 0) {
+    async p2pJoin(code, name, old, tries = 0) {
+      await Promise.race([iceReady, new Promise((r) => setTimeout(r, 2500))]);
+      if (this.peer && !this.isHost) { const pr = this.peer; this.peer = null; try { pr.destroy(); } catch {} }
       return new Promise((ok, bad) => {
-        const peer = this.peer && !this.peer.destroyed && !this.isHost ? this.peer : new Peer(PEER_OPTS);
-        let done = false;
-        const fail = (msg) => { if (done) return; done = true; bad(new Error(msg)); };
+        const peer = new Peer(PEER_OPTS);
+        let done = false, to = null;
+        const retry = (why, wait) => { if (done) return; done = true; clearTimeout(to); try { peer.destroy(); } catch {} if (tries < 3) setTimeout(() => this.p2pJoin(code, name, old, tries + 1).then(ok, bad), wait); else bad(new Error(why)); };
+        const fail = (msg) => { if (done) return; done = true; clearTimeout(to); try { peer.destroy(); } catch {} bad(new Error(msg)); };
         const go = () => {
+          this.status(tries ? "Mencoba lagi (" + (tries + 1) + "/4)…" : "Menghubungi room…");
           const c = peer.connect("ipseru-" + code, { reliable: true });
-          const to = setTimeout(() => fail("Room tidak merespons. Pastikan kode benar dan host masih membuka room."), 15000);
+          to = setTimeout(() => retry("Room tidak merespons. Pastikan kode benar, host masih membuka room, dan kedua perangkat terhubung internet.", 1500), 12000);
           c.on("open", () => c.send({ t: "hello", name, av: myAv(), pid: old && old.pid, token: old && old.token }));
+          c.on("error", () => {});
           c.on("data", (m) => {
+            this.lastSeen = Date.now();
+            if (m && m.t === "ping") { try { c.send({ t: "pong" }); } catch {} return; }
             if (m.t === "welcome") { clearTimeout(to); done = true; this.conn = c; Object.assign(this, { code, pid: m.pid, token: m.token, isHost: false, mode: "p2p" }); store.set("ipseru-net", { mode: "p2p", host: false, code, pid: m.pid, token: m.token, name }, 1); this.status(""); renderHeader(); ok(); }
-            else if (m.t === "refused") { clearTimeout(to); fail(m.reason); }
+            else if (m.t === "refused") fail(m.reason);
             else this.handle(m);
           });
-          c.on("close", () => { if (this.conn === c && this.code === code) { this.conn = null; this.status("Koneksi ke host terputus, menyambung ulang…"); setTimeout(() => this.reconnect(code, name), 2000); } });
+          c.on("close", () => { if (this.conn === c && this.code === code) { this.conn = null; this.status("Koneksi ke host terputus, menyambung ulang…"); setTimeout(() => this.reconnect(code, name), 1500); } });
         };
-        peer.on("error", (e) => { if (e.type === "peer-unavailable") fail("Kode room tidak ditemukan atau host sedang offline."); else if (!done) fail("Gagal terhubung (" + e.type + ")"); else if (this.code === code) setTimeout(() => this.reconnect(code, name), 3000); });
+        peer.on("disconnected", () => { if (done && this.peer === peer && !peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
+        peer.on("error", (e) => {
+          if (!done) {
+            if (e.type === "peer-unavailable") return tries < 2 ? retry("", 2500) : fail("Kode room tidak ditemukan atau host sedang offline. Minta host membuka layar room lalu coba lagi.");
+            if (NETERR.test(e.type)) return retry(netMsg(e.type), 2000 * (tries + 1));
+            return fail(netMsg(e.type));
+          }
+          if (this.code === code && this.peer === peer && (e.type === "peer-unavailable" || NETERR.test(e.type))) setTimeout(() => this.reconnect(code, name), 3000);
+        });
         this.peer = peer;
-        if (peer.open) go(); else peer.on("open", go);
+        peer.on("open", go);
       });
     },
     reconnecting: false,
     async reconnect(code, name) {
       if (this.reconnecting || this.code !== code || this.isHost) return;
       this.reconnecting = true;
-      for (let i = 0; i < 20 && this.code === code && !this.conn; i++) {
+      for (let i = 0; i < 40 && this.code === code && !this.conn; i++) {
         try { await this.p2pJoin(code, name, { pid: this.pid, token: this.token }); this.status(""); toast("🔌 Tersambung kembali"); break; } catch { await new Promise((r) => setTimeout(r, 3000)); }
       }
       this.reconnecting = false;
     },
 
     handle(m) {
+      if (!m || m.t === "ping" || m.t === "pong") return;
       if (m.t === "lobby") { this.players = m.players; this.isHost = m.host === this.pid; if (location.hash.startsWith("#/online")) lobby(); renderHeader(); Social.sync(); }
       else if (m.t === "state") { if (this.isHost && Session.state && m.state && Session.state.uid === m.state.uid) return; Session.remote(m.state); }
       else if (m.t === "action" && this.isHost) Session.apply(m.action, m.from);
@@ -643,19 +684,35 @@
     on: false, muted: false, stream: null, peer: null, calls: {}, audio: {}, ctx: null, lv: {},
     vid: (pid) => `ipsv-${Net.code}-${pid}`,
     async start() {
-      if (this.on || !Net.code) return;
+      if (this.on || this.starting || !Net.code) return;
       if (!window.Peer) return toast("Voice call tidak tersedia di perangkat ini");
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast("🎙️ Browser tidak mengizinkan mikrofon (butuh HTTPS)");
+      if (window.isSecureContext === false) return toast("🎙️ Mikrofon hanya bisa dipakai lewat https:// atau aplikasi IPSeru");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return toast(location.protocol === "file:" ? "🎙️ Perbarui \"Android System WebView\" & Chrome di Play Store agar voice call aktif" : "🎙️ Browser ini tidak mendukung mikrofon. Coba Chrome/Safari terbaru");
+      this.starting = true;
       try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
-      catch (e) { return toast("🎙️ Izin mikrofon ditolak"); }
+      catch (e) {
+        this.starting = false;
+        const n = e && e.name;
+        return toast(n === "NotAllowedError" || n === "SecurityError" ? "🎙️ Izin mikrofon ditolak. Buka pengaturan situs/aplikasi → izinkan Mikrofon, lalu coba lagi" : n === "NotFoundError" || n === "OverconstrainedError" ? "🎙️ Mikrofon tidak ditemukan di perangkat ini" : n === "NotReadableError" || n === "AbortError" ? "🎙️ Mikrofon sedang dipakai aplikasi lain (telepon/WA/rekam). Tutup dulu lalu coba lagi" : "🎙️ Mikrofon gagal dibuka (" + (n || "error") + ")");
+      }
+      this.starting = false;
       this.on = true; this.muted = false;
       try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.ctx.resume && this.ctx.resume(); } catch {}
       this.meter(Net.pid, this.stream);
+      this.openPeer(0);
+      Social.sync();
+    },
+    openPeer(tries) {
+      if (!this.on) return;
       const peer = (this.peer = new Peer(this.vid(Net.pid), PEER_OPTS));
       peer.on("open", () => { Net.send({ t: "voice", on: true }); this.connectAll(); });
       peer.on("call", (call) => { if (!this.on) return call.close(); const other = call.peer.split("-").pop(); if (this.calls[other] && this.calls[other].open && Net.pid < other) return call.close(); this.bind(other, call); call.answer(this.stream); });
-      peer.on("error", (e) => { if (e.type === "unavailable-id") { try { peer.destroy(); } catch {} this.on = false; setTimeout(() => this.start(), 3000); } else if (e.type !== "peer-unavailable") console.warn("voice", e.type); });
-      Social.sync();
+      peer.on("disconnected", () => { if (this.peer === peer && this.on) setTimeout(() => { try { peer.reconnect(); } catch {} }, 1500); });
+      peer.on("error", (e) => {
+        if (this.peer !== peer) return;
+        if (e.type === "unavailable-id" || (NETERR.test(e.type) && !peer.open)) { try { peer.destroy(); } catch {} if (tries < 6) setTimeout(() => this.openPeer(tries + 1), 2500); else { toast("🎙️ Voice call gagal tersambung. Coba keluar lalu gabung suara lagi"); this.stop(); } }
+        else if (e.type !== "peer-unavailable") console.warn("voice", e.type);
+      });
     },
     connectAll() {
       if (!this.on || !this.peer || !this.peer.open) return;
@@ -665,9 +722,11 @@
     bind(id, call) {
       if (this.calls[id] && this.calls[id] !== call) try { this.calls[id].close(); } catch {}
       this.calls[id] = call;
+      const watch = () => { const pc = call.peerConnection; if (!pc || pc._ipw) return; pc._ipw = 1; pc.addEventListener("iceconnectionstatechange", () => { if (pc.iceConnectionState === "failed" && this.calls[id] === call) { try { call.close(); } catch {} this.drop(id); if (Net.pid < id) setTimeout(() => this.connectAll(), 2000); } }); };
+      watch(); setTimeout(watch, 500);
       call.on("stream", (s) => {
         let a = this.audio[id]; if (!a) { a = this.audio[id] = document.createElement("audio"); a.autoplay = true; a.playsInline = true; document.body.appendChild(a); }
-        a.srcObject = s; a.play().catch(() => toast("🔈 Ketuk layar untuk mengaktifkan suara"));
+        a.srcObject = s; a.play().catch(() => { this.locked = true; toast("🔈 Ketuk layar sekali untuk mendengar suara teman"); });
         this.meter(id, s); Social.sync();
       });
       call.on("close", () => { if (this.calls[id] === call) this.drop(id); });
@@ -695,6 +754,32 @@
       Social.sync();
     }
   });
+  /* ---- Jaga koneksi online tetap hidup (detak, kembali dari latar belakang, internet pulih) ---- */
+  setInterval(() => {
+    if (Net.mode !== "p2p" || !Net.code) return;
+    if (Net.isHost && Net.room) {
+      Net.bcast({ t: "ping" });
+      let changed = false;
+      for (const [id, c] of Object.entries(Net.conns || {})) if (Date.now() - (c.last || 0) > 35000) { try { c.close(); } catch {} delete Net.conns[id]; delete Net.room.voice[id]; changed = true; }
+      if (changed) Net.hostLobby();
+      if (Net.peer && Net.peer.disconnected && !Net.peer.destroyed) try { Net.peer.reconnect(); } catch {}
+    } else if (Net.conn && Net.lastSeen && Date.now() - Net.lastSeen > 30000) {
+      const c = Net.conn; Net.conn = null; try { c.close(); } catch {}
+      Net.status("Koneksi ke host lambat, menyambung ulang…"); Net.reconnect(Net.code, (store.get("ipseru-net", 1) || {}).name || "Pemain");
+    }
+  }, 8000);
+  const revive = () => {
+    if (Net.mode !== "p2p" || !Net.code) return;
+    if (Net.peer && Net.peer.disconnected && !Net.peer.destroyed) try { Net.peer.reconnect(); } catch {}
+    if (!Net.isHost && !Net.conn) Net.reconnect(Net.code, (store.get("ipseru-net", 1) || {}).name || "Pemain");
+    if (Voice.on && Voice.peer && Voice.peer.disconnected && !Voice.peer.destroyed) try { Voice.peer.reconnect(); } catch {}
+    if (Voice.on) Voice.connectAll();
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(revive, 400); });
+  window.addEventListener("online", () => { toast("🌐 Internet tersambung lagi"); setTimeout(revive, 800); });
+  window.addEventListener("offline", () => { if (Net.code) toast("📴 Internet terputus. Permainan online akan tersambung lagi otomatis"); });
+  const unlockAudio = () => { if (!Voice.on) return; try { Voice.ctx && Voice.ctx.resume && Voice.ctx.resume(); } catch {} Object.values(Voice.audio).forEach((a) => a.play && a.play().catch(() => {})); Voice.locked = false; };
+  ["touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, unlockAudio, { passive: true }));
   setInterval(() => {
     if (!Voice.on) return;
     document.querySelectorAll("[data-vp]").forEach((el) => { const f = Voice.lv[el.dataset.vp]; el.classList.toggle("talk", !!f && f() > 18 && !(el.dataset.vp === Net.pid && Voice.muted)); });

@@ -4,6 +4,19 @@
 
 > 🌐 Domain kustom **ipseru.com** sudah disiapkan. Begitu DNS domain diarahkan ke GitHub Pages (lihat [Domain ipseru.com](#domain-ipserucom)), situs otomatis pindah ke https://ipseru.com.
 
+## 🆕 Kak Seru (chatbot), Kotak Saran → WhatsApp, Tutorial, Unggah materi, Peta kurikulum
+
+- **🤖 Kak Seru**: tombol *Tanya* di setiap halaman. Kak Seru menjawab dari materi bab tanpa internet (definisi, penjelasan, latihan soal A–E, kalkulator) dan menautkan bab sumbernya. Bila proxy dipasang dengan `ANTHROPIC_API_KEY`, ia beralih ke **mode AI** (Claude) dengan konteks dari materi IPSeru.
+- **💬 Kotak Saran** (`#/saran`): saran langsung terkirim ke WhatsApp pengelola lewat gateway Fonnte di Cloudflare Worker (`proxy/`). Nomor tujuan disimpan sebagai *secret* Worker, bukan di kode. Saat offline, saran diantrekan lalu dikirim otomatis.
+- **🎓 Tutorial & simulasi** (`#/tutorial`): setiap game punya panduan cara main dan simulasi otomatis dengan soal sungguhan. Tutorial muncul sebelum pertama kali bermain, dan tombol *❓ Cara main* selalu tersedia.
+- **📤 Unggah materi** (`#/unggah`): PDF, DOCX, PPTX, TXT/MD/CSV/JSON diubah menjadi bab baru (mapel *Materiku*). Soal pilihan ganda dan kuncinya, subbab, dan definisi dikenali otomatis, lalu bab itu bisa dimainkan di semua game, termasuk online.
+- **🧭 Peta kurikulum** (`#/kurikulum`): pemetaan bab ke lingkup CP Fase E/F (Keputusan Kepala BSKAP No. 046/H/KR/2025). Setiap bab kini punya **≥110 soal**.
+- **📝 TKA lebih sulit**: semua mapel TKA punya soal berstimulus (teks panjang, tabel data, kasus) dengan bentuk PG, PG kompleks, dan benar/salah.
+- **🌐 Online lebih stabil**: room join dicoba ulang, heartbeat dan sambung ulang otomatis, TURN opsional lewat proxy, dan pesan error mikrofon yang jelas.
+
+### Menyalakan proxy (Saran WA, AI, TURN)
+Lihat `proxy/README.md`: `npx wrangler deploy`, isi *secret* `FONNTE_TOKEN`, `WA_TARGET`, (opsional) `ANTHROPIC_API_KEY`, `CF_TURN_KEY_ID`, `CF_TURN_TOKEN`, lalu isi URL Worker di `public/js/config.js`.
+
 ## 🆕 Navigasi baru, Putar Acak, Maraton & 13 dunia game
 
 - **Beranda rapi**: menu cepat 6 ubin, pilih mapel lalu **Kelas 10 / 11 / 12**, bab dikelompokkan per kelas, plus pencarian lintas mapel. Halaman bab menampilkan game khas di bagian atas, diikuti Latihan Solo dan Game Lain.

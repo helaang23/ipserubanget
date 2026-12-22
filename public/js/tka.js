@@ -65,9 +65,9 @@
       const wajib = T.MAPEL[k].w, chs = chaptersOf(k), blocks = [], seen = new Set();
       const key = (it) => it.q + "|" + it.o.join("|");
       let cnt = 0;
-      const stimKey = k === "bi" || k === "bing" || k === "mat" ? k : null;
+      const stimKey = T.STIM[k] && T.STIM[k].length ? k : null;
       if (stimKey) {
-        const target = Math.round(n * 0.7);
+        const target = Math.round(n * (wajib || /tl$/.test(k) ? 0.7 : 0.5));
         for (const s of sh(T.STIM[stimKey] || [])) {
           if (cnt + s.items.length > target && cnt) continue;
           blocks.push(s.items.map((it) => shuffleOpts(Object.assign({ s: s.s, src: s.src || "", bab: s.bab }, it))));

@@ -1,0 +1,20 @@
+# Proxy kecil IPSeru! (Cloudflare Workers, paket gratis cukup).
+# Rahasia TIDAK ditulis di sini. Pasang dengan:
+#   npx wrangler secret put FONNTE_TOKEN       (token perangkat Fonnte)
+#   npx wrangler secret put WA_TARGET          (nomor WhatsApp tujuan saran, mis. 628xxxx)
+#   npx wrangler secret put ANTHROPIC_API_KEY  (opsional: chatbot Claude)
+#   npx wrangler secret put CF_TURN_KEY_ID     (opsional: server TURN Cloudflare untuk online/voice)
+#   npx wrangler secret put CF_TURN_TOKEN      (opsional: pasangan CF_TURN_KEY_ID)
+name = "ipseru-proxy"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Asal (origin) yang boleh memanggil proxy ini, dipisah koma.
+ALLOWED_ORIGINS = "https://helaang23.github.io,https://ipseru.com,https://appassets.androidplatform.net,http://localhost:3088"
+# Aplikasi Android (file://) mengirim Origin "null". Set "0" untuk menolaknya.
+ALLOW_APP = "1"
+# Model & usaha (effort) chatbot. Opus 5.6 butuh retensi data 30 hari di organisasi Anthropic Anda.
+CLAUDE_MODEL = "claude-opus-5-6"
+CLAUDE_EFFORT = "low"
