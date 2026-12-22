@@ -2,7 +2,9 @@
 # Rahasia TIDAK ditulis di sini. Pasang dengan:
 #   npx wrangler secret put FONNTE_TOKEN       (token perangkat Fonnte)
 #   npx wrangler secret put WA_TARGET          (nomor WhatsApp tujuan saran, mis. 628xxxx)
-#   npx wrangler secret put ANTHROPIC_API_KEY  (opsional: chatbot Claude)
+#   npx wrangler secret put ANTHROPIC_API_KEY  (opsional: chatbot Claude, kualitas terbaik)
+#   npx wrangler secret put GEMINI_API_KEY     (opsional: chatbot Gemini, kuota gratis Google AI Studio)
+# Tanpa kunci apa pun, chatbot tetap jalan GRATIS lewat Cloudflare Workers AI (binding [ai] di bawah).
 #   npx wrangler secret put CF_TURN_KEY_ID     (opsional: server TURN Cloudflare untuk online/voice)
 #   npx wrangler secret put CF_TURN_TOKEN      (opsional: pasangan CF_TURN_KEY_ID)
 name = "ipseru-proxy"
@@ -18,3 +20,11 @@ ALLOW_APP = "1"
 # Model & usaha (effort) chatbot. Opus 5.6 butuh retensi data 30 hari di organisasi Anthropic Anda.
 CLAUDE_MODEL = "claude-opus-5-6"
 CLAUDE_EFFORT = "low"
+# Model Workers AI & Gemini (bila dipakai).
+CF_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# Workers AI: model AI gratis (±10.000 neuron/hari di paket gratis), tanpa kunci.
+# Dipakai chatbot bila ANTHROPIC_API_KEY belum dipasang.
+[ai]
+binding = "AI"

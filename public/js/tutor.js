@@ -182,19 +182,57 @@
     }
 
     /* ---------------- Mode AI lewat proxy ---------------- */
-    let aiOK = null;
+    /* Penyedia AI, dicoba berurutan:
+       1) proxy IPSeru (Claude / Workers AI gratis / Gemini) dengan streaming SSE;
+       2) AI publik gratis tanpa kunci (Pollinations, OpenAI-compatible) bila IPSERU_CFG.freeAI
+          tidak dimatikan — kualitas & ketersediaan tidak dijamin, jadi gagal = kembali ke offline. */
+    let aiOK = null, prov = "", freeDown = 0;
+    const FREE = () => (window.IPSERU_CFG || {}).freeAI !== false;
     async function aiStatus() {
-      if (!PX() || !navigator.onLine) return (aiOK = false);
-      if (aiOK !== null) return aiOK;
-      try { const r = await fetch(PX() + "/status"); const j = await r.json(); aiOK = !!j.chat; } catch { aiOK = false; }
-      return aiOK;
+      if (!navigator.onLine) return false;
+      if (aiOK === null && PX()) { try { const r = await fetch(PX() + "/status"); const j = await r.json(); aiOK = !!j.chat; prov = j.chatProvider || "claude"; } catch { aiOK = false; } }
+      if (aiOK) return true;
+      return FREE() && Date.now() > freeDown;
     }
-    async function ai(msgs, q) {
+    const provName = () => (aiOK ? ({ claude: "Claude", "workers-ai": "Llama · Workers AI", gemini: "Gemini" }[prov] || "AI") : "AI gratis");
+    async function readSSE(res, onData) {
+      const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith("data:")) continue;
+          const d = line.slice(5).trim(); if (!d || d === "[DONE]") continue;
+          let o; try { o = JSON.parse(d); } catch { continue; } onData(o);
+        }
+      }
+    }
+    async function ai(msgs, q, onChunk) {
       const ctx = search(q, curCh(), 6).map((h) => `[${h.sub} · ${h.chT} · ${h.kind}] ${h.title}: ${h.text}`).join("\n");
-      const r = await fetch(PX() + "/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs.slice(-12).map((m) => ({ role: m.r === "u" ? "user" : "assistant", content: m.raw || m.t })), context: ctx }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.ok) throw new Error(j.error || "gagal");
-      return j.text;
+      const turns = msgs.slice(-12).map((m) => ({ role: m.r === "u" ? "user" : "assistant", content: m.raw || m.t }));
+      let acc = "";
+      const add = (t) => { acc += t; onChunk(acc); };
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 60000);
+      try {
+        if (aiOK) {
+          const r = await fetch(PX() + "/chat", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: turns, context: ctx, stream: true }) });
+          if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || "gagal"); }
+          let err = "";
+          await readSSE(r, (o) => { if (o.t) add(o.t); if (o.error) err = o.error; });
+          if (!acc && err) throw new Error(err);
+        } else {
+          const sys = "Kamu Kak Seru, tutor IPSeru! untuk siswa SMA Indonesia. Hangat, santai, akrab (pakai kamu/aku), jawab TEPAT yang ditanya, buka dengan satu kalimat inti lalu langkah bernomor yang singkat dan contoh sehari-hari. Utamakan materi yang diberikan; jangan mengarang fakta. Bahasa Indonesia, maksimal ±250 kata.";
+          if (ctx) turns[turns.length - 1].content = `Materi IPSeru yang relevan:\n${ctx}\n\nPertanyaan: ${turns[turns.length - 1].content}`;
+          const r = await fetch("https://text.pollinations.ai/openai", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai", messages: [{ role: "system", content: sys }, ...turns], stream: true, private: true, referrer: "ipseru" }) });
+          if (!r.ok || !r.body) throw new Error(r.status === 429 ? "busy" : "gagal");
+          if (/json/.test(r.headers.get("content-type") || "")) { const j = await r.json(); add((((j.choices || [])[0] || {}).message || {}).content || ""); }
+          else await readSSE(r, (o) => { const d = ((o.choices || [])[0] || {}).delta || {}; if (d.content) add(d.content); });
+          if (!acc.trim()) throw new Error("kosong");
+        }
+      } catch (e) { if (!aiOK) freeDown = Date.now() + 5 * 60e3; throw e; }
+      finally { clearTimeout(to); }
+      return acc;
     }
     const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/^#{1,4}\s*(.+)$/gm, "<b>$1</b>").replace(/^\s*[-*]\s+/gm, "• ").replace(/\n/g, "<br>");
 
@@ -210,7 +248,7 @@
     async function render() {
       const ch = curCh(), c = ch && U.ch(ch), ok = await aiStatus();
       const useAI = ok && mode !== "offline";
-      pan.innerHTML = `<header><b>🤖 Kak Seru</b><small>${useAI ? "Mode AI (Claude) + materi IPSeru" : "Tutor bawaan · offline"}</small>
+      pan.innerHTML = `<header><b>🤖 Kak Seru</b><small>${useAI ? `Mode AI (${provName()}) · real-time + materi IPSeru` : "Tutor bawaan · offline"}</small>
         <div class="tu-hd"><button data-tu="mode" title="Ganti mode">${useAI ? "✨ AI" : "📚 Offline"}</button><button data-tu="clr" title="Hapus percakapan">🗑️</button><button data-tu="x" title="Tutup">✕</button></div></header>
         ${c ? `<div class="tu-ctx">Sedang di bab <b>${c.icon} ${esc(c.title)}</b>: pertanyaan akan diutamakan dari bab ini.</div>` : ""}
         <div class="tu-log" id="tu-log">${hist.length ? hist.map((m) => `<div class="tu-m ${m.r}">${m.r === "u" ? esc(m.t) : m.t}</div>`).join("") : `<div class="tu-m b">Halo! Aku <b>Kak Seru</b> 👋 Tanyakan apa saja tentang materi: <i>"apa itu stratifikasi sosial?"</i>, <i>"bedanya inflasi dan deflasi"</i>, <i>"rumus barisan aritmetika"</i>, atau ketik <i>"soal"</i> untuk latihan.${ok ? "" : "<br><small>Mode AI belum tersedia; Kak Seru menjawab dari materi IPSeru.</small>"}</div>`}</div>
@@ -220,7 +258,7 @@
       const log = pan.querySelector("#tu-log"); log.scrollTop = log.scrollHeight;
       pan.querySelector('[data-tu="x"]').onclick = () => toggle(false);
       pan.querySelector('[data-tu="clr"]').onclick = () => { hist = []; pend = null; store.set(HIST, hist); render(); };
-      pan.querySelector('[data-tu="mode"]').onclick = () => { if (!ok) return toast("Mode AI aktif setelah admin memasang proxy IPSeru (lihat panduan)."); mode = mode === "offline" ? "auto" : "offline"; store.set("ipseru-tutor-mode", mode); render(); };
+      pan.querySelector('[data-tu="mode"]').onclick = () => { if (!ok) return toast(navigator.onLine ? "AI sedang tidak bisa dihubungi, coba lagi beberapa menit lagi." : "Mode AI butuh internet."); mode = mode === "offline" ? "auto" : "offline"; store.set("ipseru-tutor-mode", mode); render(); };
       pan.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => ask(b.dataset.q)));
       pan.querySelector('[href="#/saran"]').onclick = () => toggle(false);
       const ta = pan.querySelector("textarea"), f = pan.querySelector("form");
@@ -247,8 +285,11 @@
       let out;
       const useAI = (await aiStatus()) && mode !== "offline" && !(pend && /^[a-e]\.?$/i.test(q.trim())) && !/^soal( lagi)?$|^soal latihan$/i.test(q.trim());
       if (useAI) {
-        try { const txt = await ai(hist.filter((m) => m.r === "u" || m.raw), qq); out = { t: md(txt), raw: txt }; }
-        catch (e) { const o = offline(qq); out = { t: o.html + `<br><small>(Mode AI sedang tidak bisa dihubungi${e.message === "busy" ? ": terlalu banyak pertanyaan, coba lagi nanti" : ""}; jawaban dari materi IPSeru.)</small>` }; }
+        try {
+          const txt = await ai(hist.filter((m) => m.r === "u" || m.raw), qq, (acc) => { typing.classList.remove("tu-typing"); typing.innerHTML = md(acc) + '<span class="tu-caret">▍</span>'; const l = log(); if (l && l.scrollHeight - l.scrollTop - l.clientHeight < 140) l.scrollTop = 1e9; });
+          out = { t: md(txt), raw: txt };
+        }
+        catch (e) { const o = offline(qq); out = { t: o.html + `<br><small>(AI sedang tidak bisa dihubungi${e.message === "busy" ? ": terlalu banyak pertanyaan, coba lagi nanti" : ""}; jawaban dari materi IPSeru.)</small>` }; }
       } else out = { t: offline(qq).html };
       hist.push({ r: "b", ...out }); store.set(HIST, hist.slice(-40)); busy = false; render();
     }

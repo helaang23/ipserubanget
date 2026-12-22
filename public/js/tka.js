@@ -61,6 +61,7 @@
       const a = it.f === "pg" ? idx.indexOf(it.a) : it.a.map((x) => idx.indexOf(x)).sort((x, y) => x - y);
       return Object.assign({}, it, { o, a });
     }
+    T.build = (k, n) => build(k, n);
     function build(k, n) {
       const wajib = T.MAPEL[k].w, chs = chaptersOf(k), blocks = [], seen = new Set();
       const key = (it) => it.q + "|" + it.o.join("|");
@@ -68,7 +69,7 @@
       const stimKey = T.STIM[k] && T.STIM[k].length ? k : null;
       if (stimKey) {
         const target = Math.round(n * (wajib || /tl$/.test(k) ? 0.7 : 0.5));
-        for (const s of sh(T.STIM[stimKey] || [])) {
+        for (const s of sh(T.STIM[stimKey] || []).sort((x, y) => (y.long ? 1 : 0) - (x.long ? 1 : 0))) {
           if (cnt + s.items.length > target && cnt) continue;
           blocks.push(s.items.map((it) => shuffleOpts(Object.assign({ s: s.s, src: s.src || "", bab: s.bab }, it))));
           cnt += s.items.length; s.items.forEach((it) => seen.add(key(it)));
@@ -254,7 +255,8 @@
       run.done = true; run.scores = scores; run.det = det; run.v = v; run.fin = Date.now();
       store.set(LAST, run); store.del(RUN);
       const H = (Profile.d.tka = Profile.d.tka || []);
-      H.push({ t: run.fin, un: u.n, pn: p.n, s: scores, avg: v.avg, lulus: v.lulus });
+      const bab = {}; run.seq.forEach((k) => { const S = run.sec[k]; S.items.forEach((it, i) => { if (!it.bab) return; const r = grade(it, S.ans[i]); const b = (bab[it.bab] = bab[it.bab] || [0, 0, k]); b[0] += r.g; b[1] += r.w; }); });
+      H.push({ t: run.fin, un: u.n, pn: p.n, s: scores, avg: v.avg, lulus: v.lulus, bab: Object.fromEntries(Object.entries(bab).map(([id, b]) => [id, [Math.round((100 * b[0]) / (b[1] || 1)), b[2]]])) });
       while (H.length > 12) { const o = H.shift(); store.del("ipseru-tka-r" + o.t); }
       try { store.set("ipseru-tka-r" + run.fin, run); } catch (e) { /* penyimpanan penuh: riwayat detail dilewati */ }
       Profile.addXP(Math.round(v.avg / 8), "Simulasi TKA"); Profile.save();

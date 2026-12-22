@@ -68,7 +68,7 @@
   function go() {
     const h = location.hash.slice(1) || "/";
     window.scrollTo(0, 0);
-    const tb = /^\/tka/.test(h) ? "home" : /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
+    const tb = /^\/tka/.test(h) ? "home" : /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter|jurnal|akun)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
     document.querySelectorAll(".tabbar [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
     for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
     home();
@@ -119,6 +119,8 @@
     </section>
     ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Tulis namamu dulu, yuk" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
     <section class="hm-quick" aria-label="Menu cepat">
+      <a href="#/jurnal" class="q-jr"><i>📅</i><b>Jurnal</b><small>Streak, jadwal, nilai</small></a>
+      <a href="#/akun"><i>👤</i><b>Akun</b><small>Masuk Google, sinkron</small></a>
       <a href="#/acak" class="q-spin"><i>🎡</i><b>Putar Acak</b><small>Bingung mau belajar apa?</small></a>
       <a href="#/maraton" class="q-mar"><i>🏃</i><b>Maraton</b><small>Banyak bab, satu sesi</small></a>
       <a href="#/arena"><i>🤖</i><b>Lawan Bot</b><small>Offline, 4 tingkat</small></a>

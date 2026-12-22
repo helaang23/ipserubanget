@@ -84,7 +84,7 @@
     function html(gid, embedded) {
       const t = info(gid); if (!t) return "<p>Game tidak ditemukan.</p>";
       const g = t.g;
-      return `<div class="tt-head"><div class="tt-ic">${g.icon}</div><div><small>Tutorial · ${g.min}–${g.max} pemain</small><h2>${esc(g.name)}</h2><p>${strip(t.goal)}</p></div></div>
+      return `<i hidden data-gid="${esc(gid)}"></i><div class="tt-head"><div class="tt-ic">${g.icon}</div><div><small>Tutorial · ${g.min}–${g.max} pemain</small><h2>${esc(g.name)}</h2><p>${strip(t.goal)}</p></div></div>
         <div class="tt-tabs"><button class="on" data-tt="cara">📋 Cara main</button>${t.gen || t.party ? `<button data-tt="sim">▶️ Simulasi</button>` : ""}<button data-tt="kontrol">🎮 Kontrol & poin</button></div>
         <div class="tt-pane" data-p="cara"><ol class="tt-steps">${t.steps.map((s, i) => `<li style="--d:${i * 90}ms"><span>${i + 1}</span><div>${s}</div></li>`).join("")}</ol></div>
         ${t.gen || t.party ? `<div class="tt-pane" data-p="sim" hidden><div class="tt-sim" id="tt-sim"></div></div>` : ""}

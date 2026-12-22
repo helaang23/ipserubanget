@@ -1,4 +1,4 @@
-/* IPSeru! proxy: /saran → WhatsApp (Fonnte), /chat → Claude (tutor). Semua rahasia ada di secret Worker. */
+/* IPSeru! proxy: /saran → WhatsApp (Fonnte), /chat → AI tutor (Claude / Workers AI gratis / Gemini, streaming). Semua rahasia ada di secret Worker. */
 import Anthropic from "@anthropic-ai/sdk";
 
 const MAX_SARAN = 1500, MAX_Q = 1500, MAX_CTX = 12000, MAX_TURNS = 12;
@@ -41,37 +41,98 @@ async function saran(req, env, h) {
   return d && d.status ? json({ ok: true }, 200, h) : json({ ok: false, error: "gateway", reason: String(d && d.reason || r.status) }, 502, h);
 }
 
-async function chat(req, env, h) {
-  if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: "not_configured" }, 503, h);
-  const b = await req.json().catch(() => ({}));
+/* Penyedia AI untuk chat, dipilih otomatis sesuai yang terpasang:
+   1) Claude (ANTHROPIC_API_KEY) — terbaik; 2) Cloudflare Workers AI (binding AI, gratis
+   ±10.000 neuron/hari, tanpa kunci); 3) Google Gemini (GEMINI_API_KEY, kuota gratis). */
+const chatProvider = (env) => (env.ANTHROPIC_API_KEY ? "claude" : env.AI ? "workers-ai" : env.GEMINI_API_KEY ? "gemini" : "");
+const REFUSAL = "Maaf, Kak Seru tidak bisa membantu pertanyaan itu. Yuk tanya hal lain seputar pelajaran! 😊";
+
+function chatTurns(b) {
   const turns = (Array.isArray(b.messages) ? b.messages : []).slice(-MAX_TURNS)
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .map((m) => ({ role: m.role, content: clean(m.content, MAX_Q) }));
-  if (!turns.length || turns[turns.length - 1].role !== "user") return json({ ok: false, error: "empty" }, 400, h);
   while (turns.length && turns[0].role !== "user") turns.shift();
+  if (!turns.length || turns[turns.length - 1].role !== "user") return null;
   const ctx = clean(b.context, MAX_CTX);
   if (ctx) turns[turns.length - 1].content = `Materi IPSeru yang relevan:\n<materi>\n${ctx}\n</materi>\n\nPertanyaan siswa: ${turns[turns.length - 1].content}`;
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  try {
-    const res = await client.beta.messages.create({
-      model: env.CLAUDE_MODEL || "claude-opus-5-6",
-      max_tokens: 4000,
-      output_config: { effort: env.CLAUDE_EFFORT || "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      cache_control: { type: "ephemeral" },
-      system: SYSTEM,
-      messages: turns,
-    });
-    if (res.stop_reason === "refusal") return json({ ok: true, text: "Maaf, Kak Seru tidak bisa membantu pertanyaan itu. Yuk tanya hal lain seputar pelajaran! 😊" }, 200, h);
-    const text = res.content.filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-    return json({ ok: true, text: text || "Maaf, belum ada jawaban. Coba ulangi pertanyaannya." }, 200, h);
-  } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return json({ ok: false, error: "busy" }, 429, h);
-    if (e instanceof Anthropic.AuthenticationError) return json({ ok: false, error: "not_configured" }, 503, h);
-    if (e instanceof Anthropic.APIError) return json({ ok: false, error: "api", status: e.status }, 502, h);
-    return json({ ok: false, error: "network" }, 502, h);
+  return turns;
+}
+
+/* Membaca aliran SSE (baris "data: ...") dan memanggil onData untuk tiap objek JSON. */
+async function readSSE(body, onData) {
+  const rd = body.getReader(), dec = new TextDecoder(); let buf = "";
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i; while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      const d = line.slice(5).trim(); if (!d || d === "[DONE]") continue;
+      try { onData(JSON.parse(d)); } catch {}
+    }
   }
+}
+
+async function* claudeChunks(env, turns) {
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const stream = client.beta.messages.stream({
+    model: env.CLAUDE_MODEL || "claude-opus-5-6",
+    max_tokens: 4000,
+    output_config: { effort: env.CLAUDE_EFFORT || "low" },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    cache_control: { type: "ephemeral" },
+    system: SYSTEM,
+    messages: turns,
+  });
+  for await (const ev of stream) if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") yield ev.delta.text;
+  const fin = await stream.finalMessage();
+  if (fin.stop_reason === "refusal") yield "\n\n" + REFUSAL;
+}
+
+async function* workersAIChunks(env, turns) {
+  const st = await env.AI.run(env.CF_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages: [{ role: "system", content: SYSTEM }, ...turns], stream: true, max_tokens: 1500 });
+  const q = []; let end = false, wake;
+  readSSE(st, (d) => { if (d.response) { q.push(d.response); wake && wake(); } }).finally(() => { end = true; wake && wake(); });
+  for (;;) { if (q.length) { yield q.shift(); continue; } if (end) break; await new Promise((r) => (wake = r)); wake = null; }
+}
+
+async function* geminiChunks(env, turns) {
+  const m = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse`, {
+    method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] }, contents: turns.map((t) => ({ role: t.role === "assistant" ? "model" : "user", parts: [{ text: t.content }] })), generationConfig: { maxOutputTokens: 1500 } }),
+  });
+  if (!r.ok) throw Object.assign(new Error("api"), { status: r.status });
+  const q = []; let end = false, wake;
+  readSSE(r.body, (d) => { const t = ((((d.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join(""); if (t) { q.push(t); wake && wake(); } }).finally(() => { end = true; wake && wake(); });
+  for (;;) { if (q.length) { yield q.shift(); continue; } if (end) break; await new Promise((r) => (wake = r)); wake = null; }
+}
+
+async function chat(req, env, h) {
+  const prov = chatProvider(env);
+  if (!prov) return json({ ok: false, error: "not_configured" }, 503, h);
+  const b = await req.json().catch(() => ({}));
+  const turns = chatTurns(b);
+  if (!turns) return json({ ok: false, error: "empty" }, 400, h);
+  const gen = prov === "claude" ? claudeChunks(env, turns) : prov === "workers-ai" ? workersAIChunks(env, turns) : geminiChunks(env, turns);
+  const errCode = (e) => (e instanceof Anthropic.RateLimitError || e.status === 429 ? "busy" : e instanceof Anthropic.AuthenticationError || e.status === 401 || e.status === 403 ? "not_configured" : "api");
+  if (!b.stream) {
+    try { let text = ""; for await (const t of gen) text += t; return json({ ok: true, text: text.trim() || "Maaf, belum ada jawaban. Coba ulangi pertanyaannya.", provider: prov }, 200, h); }
+    catch (e) { const c = errCode(e); return json({ ok: false, error: c }, c === "busy" ? 429 : 502, h); }
+  }
+  /* Streaming: Server-Sent Events, satu potongan teks per event, lalu {done:true}. */
+  const enc = new TextEncoder();
+  const body = new ReadableStream({
+    async start(ctl) {
+      const send = (o) => ctl.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+      send({ provider: prov });
+      try { for await (const t of gen) send({ t }); send({ done: true }); }
+      catch (e) { send({ error: errCode(e) }); }
+      ctl.close();
+    },
+  });
+  return new Response(body, { status: 200, headers: { ...h, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" } });
 }
 
 /* Telaah materi unggahan: Claude membaca teks lalu menyusun kartu, istilah, soal, dan memeriksa kunci. */
@@ -149,7 +210,7 @@ export default {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: h });
     if (h["X-Origin-Ok"] !== "1") return json({ ok: false, error: "origin" }, 403, h);
-    if (req.method === "GET" && url.pathname === "/status") return json({ ok: true, saran: !!(env.FONNTE_TOKEN && env.WA_TARGET), chat: !!env.ANTHROPIC_API_KEY, analyze: !!env.ANTHROPIC_API_KEY, turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_TOKEN) }, 200, h);
+    if (req.method === "GET" && url.pathname === "/status") return json({ ok: true, saran: !!(env.FONNTE_TOKEN && env.WA_TARGET), chat: !!chatProvider(env), chatProvider: chatProvider(env), analyze: !!env.ANTHROPIC_API_KEY, turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_TOKEN) }, 200, h);
     if (req.method !== "POST") return json({ ok: false, error: "method" }, 405, h);
     const ip = req.headers.get("CF-Connecting-IP") || "x";
     if (url.pathname === "/ice") { if (limited(ip, "i", 60, 3600e3)) return json({ ok: false, iceServers: [] }, 429, h); return ice(env, h); }
