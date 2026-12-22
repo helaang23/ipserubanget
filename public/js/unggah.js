@@ -201,7 +201,7 @@
       const icon = "📄";
       return {
         id, title: r.title.slice(0, 70), icon, tag: `Materi unggahan · ${r.cards.length} kartu · ${r.terms.length} istilah · ${r.quiz.length} soal`, src: r.src || "",
-        c: (r.cards.length ? r.cards : [{ t: r.title, b: r.terms.map((t) => `${t[0]}: ${t[1]}.`).join(" ").slice(0, 900) || "Materi dari soal yang kamu unggah." }]).map((c) => [c.t, c.b, ""]),
+        c: (r.cards.length ? r.cards : [{ t: r.title, b: r.terms.map((t) => `${t[0]}: ${t[1]}.`).join(" ").slice(0, 900) || "Materi dari soal yang kamu unggah." }]).map((c) => [c.t, c.b, c.ex || ""]),
         q: r.quiz, p: r.p, so: r.so, t: r.terms.map(([a, b]) => `${a} = ${b}`), e: []
       };
     }
@@ -273,15 +273,66 @@
       } catch (e) { console.error(e); st(`<div class="ug-err">⚠️ ${esc(e.message || "Gagal membaca file")}</div>`); }
     }
     const newId = () => "u" + Date.now().toString(36).slice(-7) + Math.random().toString(36).slice(2, 5);
+    const PX = () => String((window.IPSERU_CFG || {}).proxy || "").replace(/\/$/, "");
+    let aiOK = null;
+    async function aiReady() {
+      if (!PX() || !navigator.onLine) return false; if (aiOK !== null) return aiOK;
+      try { const j = await (await fetch(PX() + "/status")).json(); aiOK = !!(j.analyze || j.chat); } catch { aiOK = false; }
+      return aiOK;
+    }
+    // Gabungkan hasil telaah AI ke draf: kartu, istilah, soal baru, dan cek kunci soal yang terdeteksi.
+    function mergeAI(r, d) {
+      r.ai = { summary: d.summary || "", warn: [] };
+      if (Array.isArray(d.cards) && d.cards.length >= 2) r.cards = d.cards.filter((c) => c.t && c.b).map((c) => ({ t: String(c.t).slice(0, 80), b: String(c.b).slice(0, 900), ex: c.ex || "" }));
+      const seen = new Set(r.terms.map((t) => t[0].toLowerCase()));
+      (d.terms || []).forEach((t) => { if (t.term && t.def && !seen.has(t.term.toLowerCase())) { seen.add(t.term.toLowerCase()); r.terms.push([t.term.slice(0, 60), t.def.slice(0, 220), 0]); } });
+      const byN = new Map((d.checks || []).map((c) => [c.n, c]));
+      r.mcq.forEach((q) => { const c = byN.get(q.n); if (!c || c.a < 0 || c.a >= q.o.length) return;
+        if (q.a < 0) { q.sug = c.a; q.e = q.e || c.e; } else if (c.a !== q.a) r.ai.warn.push(`No. ${q.n}: kunci di file ${"ABCDE"[q.a]}, menurut AI ${"ABCDE"[c.a]}. ${c.e || ""}`); else if (!q.e && c.e) q.e = c.e; });
+      const keyed = r.mcq.filter((q) => q.a >= 0).map((q) => [q.q, q.o.join("|"), q.a, 2, q.e || `Jawaban: ${q.o[q.a]}`]);
+      const aiq = (d.quiz || []).filter((q) => q.q && q.o && q.o.length >= 3 && q.a >= 0 && q.a < q.o.length).map((q) => [q.q, q.o.join("|"), q.a, Math.min(3, Math.max(1, q.lv || 2)), q.e || ""]);
+      if (aiq.length >= 8) r.quiz = keyed.concat(aiq); else r.quiz = keyed.concat(aiq, r.quiz.filter((x) => !keyed.some((k) => k[0] === x[0])));
+      const so = (d.sort || []).filter((g) => g.cat && g.items && g.items.length >= 2).slice(0, 4);
+      if (so.length >= 2) r.so = ["Kelompokkan sesuai kategorinya", so.map((g) => g.cat.slice(0, 40)).join("|"), so.flatMap((g, k) => g.items.slice(0, 5).map((it) => `${String(it).slice(0, 50)}@${k}`))];
+      const T = r.terms; if (T.length >= 4) r.p = [[T[0][0], T[1][0], `${T[0][0]}: ${T[0][1]}. ${T[1][0]}: ${T[1][1]}.`], [T[2][0], T[3][0], `${T[2][0]}: ${T[2][1]}. ${T[3][0]}: ${T[3][1]}.`]];
+      r.unknown = r.mcq.filter((q) => q.a < 0);
+      return r;
+    }
+    async function runAI(text, title) {
+      const box = app.querySelector("#ug-ai"); if (box) box.innerHTML = `<div class="ug-busy">🧠 AI sedang menelaah materimu: membaca isi, menyusun ringkasan, istilah, dan soal, lalu mengecek kunci jawaban… <small>(biasanya 30–90 detik)</small></div>`;
+      try {
+        const r = await fetch(PX() + "/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, text: text.slice(0, 90000), mcq: draft.mcq.slice(0, 80).map((q) => ({ n: q.n, q: q.q, o: q.o })) }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error === "busy" ? "Terlalu banyak permintaan. Coba lagi beberapa menit lagi." : j.error === "not_configured" ? "Mode AI belum dipasang." : "AI belum bisa menelaah file ini.");
+        mergeAI(draft, j.data); view(draft, title, text, true); toast("🧠 Telaah AI selesai!");
+      } catch (e) { const b = app.querySelector("#ug-ai"); if (b) b.innerHTML = `<div class="ug-err">⚠️ ${esc(e.message || "Gagal")} Hasil dari pembaca bawaan tetap bisa disimpan.</div><button class="btn ghost" id="ug-ai-go">🔁 Coba lagi</button>`; const g = app.querySelector("#ug-ai-go"); if (g) g.onclick = () => runAI(text, title); }
+    }
     function build(text, title, src) {
       const r = parse(text, title); r.src = src; draft = r;
       const ok = r.quiz.length + r.terms.length;
-      if (ok < 4 && r.unknown.length < 2) { st(`<div class="ug-err">⚠️ Belum ditemukan cukup soal atau definisi istilah di file ini. Lihat tips di bawah, atau tambahkan kalimat definisi (<i>"X adalah …"</i>) / soal bernomor dengan kunci jawaban.</div>`); return; }
-      st(`<div class="ug-res"><h3>✅ Berhasil dibaca</h3>
+      if (ok < 4 && r.unknown.length < 2 && text.length < 600) { st(`<div class="ug-err">⚠️ Belum ditemukan cukup soal atau definisi istilah di file ini. Lihat tips di bawah, atau tambahkan kalimat definisi (<i>"X adalah …"</i>) / soal bernomor dengan kunci jawaban.</div>`); return; }
+      view(r, title, text, false);
+      aiReady().then((on) => {
+        const box = app.querySelector("#ug-ai"); if (!box) return;
+        if (!on) { box.innerHTML = `<p class="muted small">🧠 <b>Telaah AI</b> aktif bila pengelola memasang mode AI (proxy). Tanpa itu, IPSeru memakai pembaca bawaan di perangkatmu.</p>`; return; }
+        const material = r.mcq.length < 5 && text.length > 800;
+        box.innerHTML = `<p>🧠 <b>Telaah dengan AI</b>: AI membaca seluruh materi, membuat ringkasan per subbab, istilah, dan 20–40 soal yang lebih akurat, serta mengecek kunci jawaban soal yang ada.</p><button class="btn" id="ug-ai-go">🧠 Telaah dengan AI</button>`;
+        app.querySelector("#ug-ai-go").onclick = () => runAI(text, title);
+        if (material) runAI(text, title);
+      });
+    }
+    function view(r, title, text, aiDone) {
+      if (r.quiz.length + r.terms.length < 4 && r.unknown.length < 2 && !aiDone) {
+        st(`<div class="ug-res"><h3>📄 File terbaca, tapi soal/definisi belum cukup</h3><div id="ug-ai"></div><p class="muted small">Tanpa telaah AI, tambahkan kalimat definisi (<i>"X adalah …"</i>) atau soal bernomor dengan kunci jawaban.</p></div>`); return;
+      }
+      st(`<div class="ug-res"><h3>${aiDone ? "🧠 Selesai ditelaah AI" : "✅ Berhasil dibaca"}</h3>
+        ${aiDone && r.ai && r.ai.summary ? `<p class="ug-sum">📝 ${esc(r.ai.summary)}</p>` : ""}
         <div class="ug-stats"><div><b>${r.cards.length}</b><small>kartu materi</small></div><div><b>${r.terms.length}</b><small>istilah</small></div><div><b>${r.mcq.filter((q) => q.a >= 0).length}</b><small>soal PG + kunci</small></div><div><b>${r.quiz.length}</b><small>total soal</small></div></div>
+        ${aiDone ? "" : `<div id="ug-ai" class="ug-ai"></div>`}
+        ${aiDone && r.ai && r.ai.warn.length ? `<div class="ug-unk"><p>🔎 <b>Cek ulang kunci berikut</b> (AI menemukan perbedaan):</p><ul>${r.ai.warn.slice(0, 15).map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
         <label class="tka-f"><span>Judul bab</span><input id="ug-ti" maxlength="70" value="${esc(title)}"></label>
-        ${r.unknown.length ? `<div class="ug-unk"><p>❓ <b>${r.unknown.length} soal belum punya kunci jawaban.</b> Pilih jawaban yang benar (soal yang dibiarkan kosong tidak dipakai):</p>${r.unknown.slice(0, 40).map((q, i) => `<div class="ug-q"><p>${q.n}. ${esc(q.q)}</p>${q.o.map((o, k) => `<label><input type="radio" name="uq${i}" value="${k}"> ${"ABCDE"[k]}. ${esc(o)}</label>`).join("")}</div>`).join("")}</div>` : ""}
-        <details><summary>👀 Pratinjau istilah & soal</summary><ul class="ug-prev">${r.terms.slice(0, 12).map((t) => `<li><b>${esc(t[0])}</b>: ${esc(t[1])}</li>`).join("")}</ul><ol class="ug-prev">${r.quiz.slice(0, 8).map((q) => `<li>${esc(q[0])} <small>→ ${esc(q[1].split("|")[q[2]])}</small></li>`).join("")}</ol></details>
+        ${r.unknown.length ? `<div class="ug-unk"><p>❓ <b>${r.unknown.length} soal belum punya kunci jawaban.</b> ${r.unknown.some((q) => q.sug >= 0) ? "Saran AI sudah dipilihkan; periksa lalu ubah bila perlu." : "Pilih jawaban yang benar (soal yang dibiarkan kosong tidak dipakai):"}</p>${r.unknown.slice(0, 40).map((q, i) => `<div class="ug-q"><p>${q.n}. ${esc(q.q)}</p>${q.o.map((o, k) => `<label><input type="radio" name="uq${i}" value="${k}"${q.sug === k ? " checked" : ""}> ${"ABCDE"[k]}. ${esc(o)}</label>`).join("")}</div>`).join("")}</div>` : ""}
+        <details><summary>👀 Pratinjau istilah & soal</summary><ul class="ug-prev">${r.terms.slice(0, 12).map((t) => `<li><b>${esc(t[0])}</b>: ${esc(t[1])}</li>`).join("")}</ul><ol class="ug-prev">${r.quiz.slice(0, 10).map((q) => `<li>${esc(q[0])} <small>→ ${esc(q[1].split("|")[q[2]])}</small></li>`).join("")}</ol></details>
         <button class="btn big" id="ug-save">💾 Simpan & jadikan game</button></div>`);
       app.querySelector("#ug-save").onclick = () => {
         const r2 = draft; r2.title = app.querySelector("#ug-ti").value.trim() || title;

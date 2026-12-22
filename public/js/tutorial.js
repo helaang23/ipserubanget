@@ -164,6 +164,7 @@
     }).observe(app, { childList: true });
 
     /* ---------- Pusat tutorial ---------- */
+    const VID = location.protocol === "file:" ? "https://helaang23.github.io/ipserubanget/public/video/" : "video/";
     route(/^\/tutorial(?:\/([\w-]+))?$/, (gid) => {
       if (gid && Games.get(gid)) {
         app.innerHTML = `<div class="crumb"><a href="#/">Beranda</a> › <a href="#/tutorial">Tutorial</a> › ${esc(Games.get(gid).name)}</div><section class="card tt-page">${html(gid)}
@@ -176,6 +177,9 @@
       const card = (g, sub) => `<a class="tt-item" href="#/tutorial/${g.id}" data-n="${esc((g.name + " " + (sub || "")).toLowerCase())}"><span>${g.icon}</span><b>${esc(g.name)}</b><small>${esc(sub || g.min + "–" + g.max + " pemain")}</small></a>`;
       app.innerHTML = `<section class="tka-hero"><small>Pusat tutorial</small><h1>🎓 Cara Main Semua Game</h1><p>${Games.list.length} game, masing-masing dengan langkah bermain, kontrol, cara mendapat poin, dan simulasi otomatis. Tutorial juga muncul sebelum kamu memainkan sebuah game untuk pertama kalinya, dan bisa dibuka lagi lewat tombol <b>❓ Cara main</b> saat bermain.</p>
         <div class="tt-sw"><input id="tt-q" placeholder="🔎 Cari game atau bab…"><label><input type="checkbox" id="tt-auto" ${store.get(OFF) ? "" : "checked"}> Tampilkan tutorial otomatis sebelum game baru</label></div></section>
+        <section class="tt-vid"><h2>🎬 Video Tutorial: Kenalan sama IPSeru bareng Kak Seru</h2><p class="muted">Animasi 2½ menit: cara pilih bab, main game, main online, tanya Kak Seru, unggah PDF, sampai Simulasi TKA.</p>
+          <video controls preload="none" playsinline poster="${VID}tutorial-ipseru.jpg"><source src="${VID}tutorial-ipseru.mp4" type="video/mp4">Browser kamu belum bisa memutar video ini.</video>
+          ${location.protocol === "file:" ? `<p class="muted small">Video diputar dari internet (± 9 MB).</p>` : ""}</section>
         <h2 class="sec-t">🎉 Game pesta & strategi</h2><div class="tt-grid">${party.map((g) => card(g)).join("")}</div>
         ${CONTENT.subjects.map((s) => bySub[s.id] ? `<h2 class="sec-t">${s.icon || ""} Game khas ${esc(s.name)}</h2><div class="tt-grid">${bySub[s.id].map(([c, g]) => card(g, c.title)).join("")}</div>` : "").join("")}`;
       app.querySelector("#tt-auto").onchange = (e) => { if (e.target.checked) { store.del(OFF); store.del(SEEN); } else store.set(OFF, 1); A.toast(e.target.checked ? "Tutorial otomatis aktif lagi untuk semua game" : "Tutorial otomatis dimatikan"); };

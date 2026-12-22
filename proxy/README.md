@@ -6,6 +6,7 @@ Proxy kecil ini menjaga kunci rahasia tetap di server, **bukan** di kode situs/A
 |---|---|---|
 | `POST /saran` | Meneruskan kotak saran ke WhatsApp admin lewat [Fonnte](https://fonnte.com) | `FONNTE_TOKEN`, `WA_TARGET` |
 | `POST /chat` | Mode AI chatbot "Kak Seru" (Claude), dengan materi IPSeru sebagai konteks | `ANTHROPIC_API_KEY` (opsional) |
+| `POST /analyze` | Telaah materi unggahan: kartu, istilah, 20–40 soal + pembahasan, cek kunci (JSON terstruktur, maks. 8×/jam per IP) | `ANTHROPIC_API_KEY` (opsional) |
 | `POST /ice` | Kredensial TURN Cloudflare berumur pendek agar room online & voice call tembus jaringan seluler/NAT ketat | `CF_TURN_KEY_ID`, `CF_TURN_TOKEN` (opsional) |
 | `GET /status` | Memberi tahu situs fitur mana yang aktif | - |
 

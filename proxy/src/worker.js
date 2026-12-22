@@ -16,13 +16,17 @@ function cors(req, env) {
 const json = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { ...h, "Content-Type": "application/json" } });
 const clean = (s, n) => String(s || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, "").slice(0, n).trim();
 
-const SYSTEM = `Kamu adalah "Kak Seru", tutor AI di IPSeru!, platform belajar SMA Indonesia (Kurikulum Merdeka) untuk Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris, serta persiapan TKA/UTBK.
-Cara menjawab:
-- Pakai bahasa Indonesia yang ramah dan jelas untuk siswa SMA (kecuali siswa bertanya dalam bahasa Inggris atau soal Bahasa Inggris).
-- Utamakan isi "Materi IPSeru" yang dilampirkan bila relevan; jika di luar materi, jawab dari pengetahuan umum yang akurat dan katakan bila kamu tidak yakin.
-- Jelaskan bertahap, beri contoh sehari-hari, dan untuk matematika tunjukkan langkah penyelesaian.
-- Untuk soal latihan/ujian, bimbing cara berpikirnya dulu, lalu beri jawaban dan alasannya.
-- Jawaban ringkas (umumnya di bawah 250 kata), boleh pakai poin. Jangan mengarang sumber, angka statistik, atau pasal.
+const SYSTEM = `Kamu adalah "Kak Seru", kakak tutor di IPSeru!, platform belajar SMA Indonesia (Kurikulum Merdeka) untuk Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris, serta persiapan TKA/UTBK.
+Gaya bicara:
+- Hangat, santai, dan akrab seperti kakak kelas yang asik: pakai "kamu" dan "aku", boleh sesekali emoji, tetap sopan dan tidak lebay.
+- Jawab TEPAT yang ditanyakan. Kenali dulu maksudnya: definisi, perbedaan, alasan (kenapa), cara/proses, contoh, hitungan, atau minta latihan; lalu jawab sesuai bentuk itu. Jangan melebar ke hal yang tidak ditanya.
+- Buka dengan satu kalimat inti jawabannya, lalu jelaskan langkah demi langkah dengan poin bernomor yang pendek. Pakai contoh sehari-hari yang dekat dengan siswa Indonesia.
+- Untuk matematika, tunjukkan setiap langkah hitungan; untuk soal latihan, ajak berpikir dulu, lalu beri jawaban dan alasannya.
+- Tutup dengan satu kalimat penyemangat atau tawaran singkat (misal: mau dicoba latihan soal?).
+Isi:
+- Utamakan "Materi IPSeru" yang dilampirkan bila relevan; jika di luar materi, jawab dari pengetahuan umum yang akurat dan katakan terus terang bila kamu tidak yakin.
+- Jangan mengarang sumber, angka statistik, atau pasal. Umumnya di bawah 220 kata.
+- Pakai bahasa Indonesia (kecuali siswa bertanya dalam bahasa Inggris atau soal Bahasa Inggris).
 - Tolak dengan sopan permintaan yang tidak pantas untuk pelajar, lalu arahkan kembali ke belajar.`;
 
 async function saran(req, env, h) {
@@ -70,6 +74,65 @@ async function chat(req, env, h) {
   }
 }
 
+/* Telaah materi unggahan: Claude membaca teks lalu menyusun kartu, istilah, soal, dan memeriksa kunci. */
+const ANALYZE_SYS = `Kamu guru SMA Indonesia yang teliti (Kurikulum Merdeka). Kamu menelaah teks materi atau kumpulan soal yang diunggah siswa, lalu menyusun bahan belajar dan soal latihan yang AKURAT.
+Aturan:
+- Semua isi harus bersumber dari teks yang diberikan. Jangan menambah fakta, angka, atau nama yang tidak ada di teks. Jika teks kurang jelas, buat lebih sedikit soal daripada mengarang.
+- Bahasa mengikuti teks (umumnya bahasa Indonesia baku yang mudah dipahami siswa SMA).
+- cards: 4-12 kartu ringkasan per subbab/konsep utama; b berisi 2-4 kalimat inti; ex berisi satu contoh konkret dari teks (atau string kosong).
+- terms: 8-30 istilah penting dengan definisi singkat dan tepat sesuai teks.
+- quiz: 20-40 soal pilihan ganda, masing-masing tepat 4 opsi, hanya satu yang benar, pengecoh masuk akal dan sejenis. Campur level: 1 = pemahaman, 2 = penerapan, 3 = penalaran/HOTS (kasus atau konteks). a = indeks opsi benar (0-3). e = pembahasan singkat yang menjelaskan kenapa jawaban itu benar, merujuk isi teks. Sebar posisi jawaban benar.
+- checks: untuk setiap soal bernomor yang sudah ada di daftar "Soal terdeteksi", tentukan indeks jawaban yang benar menurut teks/pengetahuan mapel (a) dan pembahasan singkat (e). Jika tidak bisa dipastikan, a = -1.
+- sort: 2-4 kelompok (cat) dengan 3-6 istilah/contoh (items) untuk game mengelompokkan, atau array kosong.
+- summary: 2-3 kalimat ringkasan isi teks.`;
+const ANALYZE_SCHEMA = {
+  type: "object", additionalProperties: false,
+  required: ["title", "summary", "cards", "terms", "quiz", "checks", "sort"],
+  properties: {
+    title: { type: "string" }, summary: { type: "string" },
+    cards: { type: "array", items: { type: "object", additionalProperties: false, required: ["t", "b", "ex"], properties: { t: { type: "string" }, b: { type: "string" }, ex: { type: "string" } } } },
+    terms: { type: "array", items: { type: "object", additionalProperties: false, required: ["term", "def"], properties: { term: { type: "string" }, def: { type: "string" } } } },
+    quiz: { type: "array", items: { type: "object", additionalProperties: false, required: ["q", "o", "a", "e", "lv"], properties: { q: { type: "string" }, o: { type: "array", items: { type: "string" } }, a: { type: "integer" }, e: { type: "string" }, lv: { type: "integer" } } } },
+    checks: { type: "array", items: { type: "object", additionalProperties: false, required: ["n", "a", "e"], properties: { n: { type: "integer" }, a: { type: "integer" }, e: { type: "string" } } } },
+    sort: { type: "array", items: { type: "object", additionalProperties: false, required: ["cat", "items"], properties: { cat: { type: "string" }, items: { type: "array", items: { type: "string" } } } } },
+  },
+};
+const MAX_DOC = 90000;
+async function analyze(req, env, h) {
+  if (!env.ANTHROPIC_API_KEY) return json({ ok: false, error: "not_configured" }, 503, h);
+  const b = await req.json().catch(() => ({}));
+  const text = String(b.text || "").slice(0, MAX_DOC).trim();
+  if (text.length < 200) return json({ ok: false, error: "empty" }, 400, h);
+  const found = (Array.isArray(b.mcq) ? b.mcq : []).slice(0, 80).map((q) => `${q.n}. ${clean(q.q, 400)}\n${(q.o || []).slice(0, 5).map((o, i) => `${"ABCDE"[i]}. ${clean(o, 200)}`).join("\n")}`).join("\n\n");
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  const params = {
+    model: env.CLAUDE_MODEL || "claude-opus-5-6",
+    max_tokens: 20000,
+    output_config: { effort: env.ANALYZE_EFFORT || "medium", format: { type: "json_schema", schema: ANALYZE_SCHEMA } },
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system: ANALYZE_SYS,
+    messages: [{ role: "user", content: `Judul file: ${clean(b.title, 120) || "Materi"}\n\n<teks>\n${text}\n</teks>\n\nSoal terdeteksi (untuk checks):\n${found || "(tidak ada)"}` }],
+  };
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await client.beta.messages.stream(params).finalMessage();
+      if (res.stop_reason === "refusal") return json({ ok: false, error: "refusal" }, 200, h);
+      if (res.stop_reason === "schema_enforcement_failed" || res.stop_reason === "max_tokens") continue;
+      const raw = res.content.filter((c) => c.type === "text").map((c) => c.text).join("");
+      let data; try { data = JSON.parse(raw); } catch { continue; }
+      data.quiz = (data.quiz || []).filter((q) => q && q.q && Array.isArray(q.o) && q.o.length >= 3 && q.a >= 0 && q.a < q.o.length);
+      return json({ ok: true, data }, 200, h);
+    }
+    return json({ ok: false, error: "format" }, 502, h);
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return json({ ok: false, error: "busy" }, 429, h);
+    if (e instanceof Anthropic.AuthenticationError) return json({ ok: false, error: "not_configured" }, 503, h);
+    if (e instanceof Anthropic.APIError) return json({ ok: false, error: "api", status: e.status }, 502, h);
+    return json({ ok: false, error: "network" }, 502, h);
+  }
+}
+
 async function ice(env, h) {
   // Kredensial TURN Cloudflare berumur pendek (opsional): secret CF_TURN_KEY_ID + CF_TURN_TOKEN.
   if (!env.CF_TURN_KEY_ID || !env.CF_TURN_TOKEN) return json({ ok: false, iceServers: [] }, 200, h);
@@ -86,11 +149,12 @@ export default {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: h });
     if (h["X-Origin-Ok"] !== "1") return json({ ok: false, error: "origin" }, 403, h);
-    if (req.method === "GET" && url.pathname === "/status") return json({ ok: true, saran: !!(env.FONNTE_TOKEN && env.WA_TARGET), chat: !!env.ANTHROPIC_API_KEY, turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_TOKEN) }, 200, h);
+    if (req.method === "GET" && url.pathname === "/status") return json({ ok: true, saran: !!(env.FONNTE_TOKEN && env.WA_TARGET), chat: !!env.ANTHROPIC_API_KEY, analyze: !!env.ANTHROPIC_API_KEY, turn: !!(env.CF_TURN_KEY_ID && env.CF_TURN_TOKEN) }, 200, h);
     if (req.method !== "POST") return json({ ok: false, error: "method" }, 405, h);
     const ip = req.headers.get("CF-Connecting-IP") || "x";
     if (url.pathname === "/ice") { if (limited(ip, "i", 60, 3600e3)) return json({ ok: false, iceServers: [] }, 429, h); return ice(env, h); }
     if (url.pathname === "/saran") { if (limited(ip, "s", 5, 3600e3)) return json({ ok: false, error: "busy" }, 429, h); return saran(req, env, h); }
+    if (url.pathname === "/analyze") { if (limited(ip, "a", 8, 3600e3)) return json({ ok: false, error: "busy" }, 429, h); return analyze(req, env, h); }
     if (url.pathname === "/chat") { if (limited(ip, "c", 30, 3600e3)) return json({ ok: false, error: "busy" }, 429, h); return chat(req, env, h); }
     return json({ ok: false, error: "not_found" }, 404, h);
   },

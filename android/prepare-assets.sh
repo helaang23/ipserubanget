@@ -6,6 +6,10 @@ cd "$(dirname "$0")"
 rm -rf build-assets
 cp -r ../public build-assets
 rm -f build-assets/sw.js build-assets/.nojekyll
+# file:///android_asset tidak menerima ?v=… pada nama file: hapus penanda versi.
+sed -i -E 's/\.(js|css)\?v=[0-9]+"/.\1"/g' build-assets/index.html
+# Video tutorial dimuat dari situs, tidak dibundel ke APK.
+rm -rf build-assets/video
 find build-assets/js -name "*.js" -print0 | while IFS= read -r -d '' f; do
   npx --yes esbuild@0.24.0 "$f" --target=chrome55 --charset=utf8 --log-level=warning --outfile="$f" --allow-overwrite
 done

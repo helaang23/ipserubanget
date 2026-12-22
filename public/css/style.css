@@ -1379,3 +1379,7 @@ body.tka-on .tu-fab, body.tu-hide .tu-fab { display: none; }
 /* Kotak saran: tombol kirim + WhatsApp */
 .sr-acts{display:flex;flex-wrap:wrap;gap:10px}.sr-acts .btn{flex:1 1 200px}
 .sr-wa{background:#25d366!important;color:#fff!important;border-color:#1ebe5b!important}
+.ug-ai{margin:12px 0;padding:12px 14px;border-radius:14px;background:#f5f0ff;border:1.5px dashed #c9b8f5}.ug-ai p{margin:0 0 8px}
+.ug-sum{background:#fffbea;border-radius:12px;padding:10px 12px;margin:8px 0}
+.tt-vid{background:var(--card,#fff);border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 6px 20px rgba(60,30,120,.08)}.tt-vid h2{margin:0 0 6px;font-size:1.1rem}
+.tt-vid video{width:100%;border-radius:14px;background:#000;aspect-ratio:16/9;display:block;margin-top:8px}

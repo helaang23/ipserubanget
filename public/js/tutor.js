@@ -27,7 +27,7 @@
       const sn = (id) => { const s = U.subj(id); return s ? s.name : id; };
       for (const c of CONTENT.chapters) {
         const base = { ch: c.id, chT: c.title, sub: sn(c.subject), icon: c.icon };
-        (c.cards || []).forEach((k) => docs.push({ ...base, kind: "materi", title: k.t, text: k.b }));
+        (c.cards || []).forEach((k) => docs.push({ ...base, kind: "materi", title: k.t, text: k.b, ex: k.ex }));
         (c.terms || []).forEach((t) => { const [a, b] = Array.isArray(t) ? t : String(t).split(" = "); if (a && b) docs.push({ ...base, kind: "istilah", title: a, text: b, boost: 1.6 }); });
         (c.quiz || []).concat(c.hots || []).forEach((q) => { if (q && q.q && q.o) docs.push({ ...base, kind: "soal", title: q.q, text: "Jawaban: " + q.o[q.a] + (q.e ? ". " + q.e : ""), boost: 0.7 }); });
       }
@@ -68,26 +68,117 @@
       pend = { a, o, e, ch: c.id };
       return `📝 <b>Latihan ${esc(c.title)}</b><br>${esc(t)}<br>${o.map((x, i) => `<b>${"ABCDE"[i]}.</b> ${esc(x)}`).join("<br>")}<br><small>Balas dengan huruf jawabanmu (A/B/C…).</small>`;
     }
+    /* ---- jawaban hangat & sesuai maksud pertanyaan ---- */
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const OPEN = ["Oke, kita bahas pelan-pelan ya 😊", "Siap! Gampangnya begini 👇", "Pertanyaan bagus! 👍", "Sip, aku jelasin step by step ya.", "Yuk, kita urai bareng 🙌"];
+    const CLOSE = ["Masih ada yang bikin bingung? Tanya lagi aja, santai 😉", "Mau coba latihan soalnya? Ketik <b>soal</b> ya 💪", "Kalau mau versi lebih detail, ketik <b>jelasin lagi</b>.", "Semangat! Kamu pasti bisa 🔥"];
+    const sents = (t) => String(t || "").replace(/\s+/g, " ").replace(/(\S+)([.!?;])\s+(?=[A-Z0-9“"(])/g, (m, w, p) => /^([A-Z]|[A-Z]\.[A-Z]|dr|Dr|Prof|K\.H|H|St|No|hlm|dll|dsb|tsb|Rp)$/.test(w) && p === "." ? m : w + p + "\u0001").split("\u0001").map((x) => x.trim()).filter((x) => x.length > 3);
+    let lastTopic = "";
+    const QW = /\b(apa(kah)?|itu|yang|dimaksud|dengan|maksudnya|pengertian|definisi|arti(nya)?|jelaskan|jelasin|terangkan|tolong|dong|sih|kak|ya|deh|coba|tentang|mengenai|disebut|adalah|merupakan|tuh|nih)\b/g;
+    function topicOf(t) { return norm(t).replace(QW, " ").replace(/\b(beda(nya)?|perbedaan|persamaan|antara|vs|versus|kenapa|mengapa|bagaimana|gimana|cara|langkah|proses|tahap(an)?|contoh(nya)?|misalnya|sebutkan|apa saja|jenis|macam|ciri|faktor|fungsi|tujuan|penyebab|dampak|akibat|manfaat|terjadi|terjadinya|bisa|dapat|harus|bikin|membuat|ada|sebuah|suatu|proses)\b/g, " ").replace(/\s+/g, " ").trim(); }
+    function intent(low) {
+      if (/\b(beda|perbedaan|bedanya|membedakan|vs|versus|dibanding)\b/.test(low)) return "beda";
+      if (/\b(kenapa|mengapa|alasan|penyebab|sebab|faktor penyebab)\b/.test(low)) return "why";
+      if (/\b(bagaimana|gimana|cara|langkah|proses|tahap|tahapan|prosedur)\b/.test(low)) return "how";
+      if (/\b(contoh|contohnya|misalnya)\b/.test(low)) return "ex";
+      if (/\b(sebutkan|apa saja|jenis|macam|ciri|fungsi|tujuan|dampak|akibat|manfaat|unsur|komponen|bentuk)\b/.test(low)) return "list";
+      if (/\b(apa itu|apa yang dimaksud|pengertian|definisi|arti|maksud|apaan)\b/.test(low) || /\badalah\b\s*\??$/.test(low)) return "def";
+      return "gen";
+    }
+    const APPHELP = [
+      [/\b(online|room|main bareng|kode room|voice|mic)\b/, "🌐 <b>Main bareng teman</b><br>1. Buka menu <b>Online</b> → <b>Buat room</b>.<br>2. Bagikan <b>kode room</b> ke temanmu.<br>3. Teman masukkan kode itu → <b>Gabung</b>.<br>4. Nyalakan 🎙️ untuk voice call (izinkan mikrofon ya).<br>Kalau gagal masuk, cek internet lalu coba lagi; IPSeru otomatis mencoba ulang. <a href='#/online'>Buka Online →</a>"],
+      [/\b(unggah|upload|pdf|file materi)\b/, "📤 <b>Ubah PDF jadi game</b><br>1. Buka menu <b>Unggah</b>.<br>2. Pilih file PDF/Word/PPT/TXT.<br>3. Cek hasilnya; isi kunci kalau ada soal tanpa jawaban.<br>4. Tekan <b>Simpan jadi bab</b>, lalu mainkan! <a href='#/unggah'>Buka Unggah →</a>"],
+      [/\b(tka|utbk|simulasi ujian|try ?out)\b/, "📝 <b>Simulasi TKA</b><br>1. Buka menu <b>TKA</b>, pilih kampus & prodi impian.<br>2. Pilih mapel pilihan, lalu mulai (ada timer).<br>3. Lihat skor, predikat, dan bab yang perlu diulang. <a href='#/tka'>Buka Simulasi TKA →</a>"],
+      [/\b(saran|lapor|bug|error)\b/, "📮 Kirim lewat <a href='#/saran'>Kotak Saran</a> ya, langsung sampai ke tim IPSeru. Makasih banyak udah bantu! 🙏"],
+      [/\b(cara (main|bermain)|main game|mulai main|cara pakai|cara menggunakan|tutorial)\b/, "🎮 <b>Cara main di IPSeru</b><br>1. Buka <b>Beranda</b>, pilih mapel & kelas.<br>2. Ketuk satu bab, baca materinya sebentar.<br>3. Tekan <b>▶️ Main</b>, pilih lawan (bot, 1 HP, atau online).<br>4. Ikuti tutorial singkat, atau buka tab <b>Simulasi</b> buat lihat contohnya.<br>Jawab benar = maju & dapat poin! <a href='#/tutorial'>Buka Pusat Tutorial →</a>"],
+    ];
+    function defsFor(term) {
+      const r = defsFor1(term); if (r.length) return r;
+      const ws = String(term).split(/\s+/);
+      for (let i = 1; i < ws.length; i++) { const x = defsFor1(ws.slice(i).join(" ")); if (x.length) return x; }
+      return [];
+    }
+    function defsFor1(term) {
+      const tq = toks(term); if (!tq.length) return [];
+      return search(term, curCh(), 12).filter((h) => h.kind === "istilah" && tq.every((w) => h.tt.has(w) || toks(h.title).some((x) => x.startsWith(w) || w.startsWith(x))));
+    }
+    function sentencesAbout(hits, term, re) {
+      const tq = toks(term), out = [], need = tq.length <= 2 ? tq.length : Math.ceil(tq.length * 2 / 3);
+      const has = (xt) => tq.filter((w) => xt.some((x) => x === w || (w.length > 4 && x.startsWith(w)))).length >= need;
+      const hs = hits.filter((h) => h.kind !== "soal"), ownOf = (h) => tq.length && has(toks(h.title));
+      for (const h of hs.filter(ownOf).concat(hs.filter((h) => !ownOf(h)))) {
+        const own = ownOf(h);
+        for (const x of sents(h.text)) if ((own || !tq.length || has(toks(x))) && (!re || re.test(norm(x)))) out.push([x, h]);
+      }
+      return out;
+    }
+    // "Penyebab: a, b, dan c" -> judul + butir
+    function expand(x) {
+      const m = x.match(/^([^:]{2,40}):\s*(.+)$/); if (!m) return esc(x);
+      const items = []; let depth = 0, cur = "";
+      for (const ch of m[2].replace(/\.$/, "")) { if (ch === "(") depth++; if (ch === ")") depth--; if (ch === "," && !depth) { items.push(cur); cur = ""; } else cur += ch; }
+      items.push(cur); for (let i = 0; i < items.length; i++) items[i] = items[i].trim().replace(/^(dan|serta)\s+/, "");
+      if (items.length) { const l = items[items.length - 1], mm = l.match(/^(.*\S)\s+dan\s+([^()]*)$/); if (mm && items.length === 1) items.splice(-1, 1, mm[1], mm[2]); }
+      return items.length >= 2 ? `<b>${esc(m[1])}</b>:<br>${items.map((y) => "&nbsp;&nbsp;• " + esc(y)).join("<br>")}` : esc(x);
+    }
+    const steps = (arr) => arr.length === 1 ? expand(arr[0]) : arr.map((x, i) => `${i + 1}. ${expand(x)}`).join("<br>");
+    const srcLinks = (hits) => { const chs = [...new Map(hits.slice(0, 6).map((h) => [h.ch, h])).values()].slice(0, 3); return chs.length ? `<div class="tu-src">Pelajari lagi: ${chs.map((h) => `<a href="#/bab/${h.ch}">${h.icon} ${esc(h.chT)}</a>`).join(" ")}</div>` : ""; };
     function offline(q) {
-      const t = q.trim(), low = norm(t), ch = curCh();
+      let t = q.trim(), low = norm(t); const ch = curCh();
       if (pend && /^[a-e]\.?$/i.test(t)) {
         const k = "abcde".indexOf(t[0].toLowerCase()), p = pend; pend = null;
-        return { html: (k === p.a ? "✅ <b>Benar!</b> " : `❌ Belum tepat. Jawaban: <b>${"ABCDE"[p.a]}. ${esc(p.o[p.a])}</b>. `) + (p.e ? esc(p.e) : "") + `<br><small>Ketik <b>soal lagi</b> untuk latihan berikutnya.</small>` };
+        return { html: (k === p.a ? pick(["✅ <b>Yes, benar!</b> Mantap 🎉 ", "✅ <b>Tepat sekali!</b> Keren 👏 "]) : `❌ Hampir! Jawaban yang tepat <b>${"ABCDE"[p.a]}. ${esc(p.o[p.a])}</b>. Nggak apa-apa, salah itu bagian dari belajar 😊<br>`) + (p.e ? `<br>💡 <b>Kenapa?</b> ${esc(p.e)}` : "") + `<br><small>Ketik <b>soal lagi</b> buat latihan berikutnya.</small>` };
       }
-      if (/^(halo|hai|hi|hello|hey|selamat (pagi|siang|sore|malam)|assalam)\b/.test(low) && low.length < 40) return { html: "Halo! 👋 Aku <b>Kak Seru</b>. Tanyakan istilah atau konsep (mis. <i>apa itu inflasi?</i>), minta <i>soal latihan</i>, atau hitung <i>12*7+5</i>." };
-      if (/(terima kasih|makasih|thanks)/.test(low)) return { html: "Sama-sama! Semangat belajarnya 💪" };
-      if (/\b(soal|latihan|kuis|tes|uji)\b/.test(low) && t.length < 60) return { html: practice(ch) };
-      const c = calc(t); if (c) return { html: c };
-      const hits = search(t, ch, 8);
-      if (!hits.length || hits[0].score < 0.6) return { html: "Hmm, Kak Seru belum menemukan jawabannya di materi IPSeru. Coba pakai kata kunci lain (mis. nama istilah), buka bab terkait, atau aktifkan <b>Mode AI</b> bila tersedia.", hits: [] };
-      const top = hits[0], defn = hits.find((h) => h.kind === "istilah" && h.score > top.score * 0.5);
-      const mat = hits.filter((h) => h.kind === "materi").slice(0, 2);
-      const parts = [];
-      if (defn) parts.push(`📖 <b>${esc(defn.title)}</b>: ${esc(defn.text)}`);
-      mat.forEach((m) => parts.push(`📚 <b>${esc(m.title)}</b> <small>(${esc(m.sub)} · ${esc(m.chT)})</small><br>${esc(m.text)}`));
-      if (!parts.length) parts.push(`💡 ${esc(top.title)}<br>${esc(top.text)}`);
-      const chs = [...new Map(hits.slice(0, 5).map((h) => [h.ch, h])).values()].slice(0, 3);
-      return { html: parts.join("<br><br>") + `<div class="tu-src">Buka: ${chs.map((h) => `<a href="#/bab/${h.ch}">${h.icon} ${esc(h.chT)}</a>`).join(" ")}</div>`, hits };
+      if (/^(halo|hai|hi|hello|hey|hallo|p|selamat (pagi|siang|sore|malam)|assalam\w*|pagi|siang|malam)\b/.test(low) && low.length < 40) return { html: pick(["Haii! 👋 Aku <b>Kak Seru</b>, teman belajarmu.", "Halo juga! 😊 Kak Seru di sini."]) + " Mau bahas apa hari ini? Kamu bisa tanya <i>apa itu inflasi?</i>, <i>bedanya norma dan nilai</i>, <i>kenapa terjadi gempa?</i>, minta <i>soal latihan</i>, atau hitung <i>12*7+5</i>." };
+      if (/(terima kasih|makasih|thanks|thank you|mksh|tq)\b/.test(low)) return { html: pick(["Sama-sama! Semangat terus belajarnya 💪", "Sip, sama-sama ya! Kalau bingung lagi, panggil aku aja 😄"]) };
+      if (/\b(kamu siapa|siapa kamu|kak seru itu)\b/.test(low)) return { html: "Aku <b>Kak Seru</b> 🤖, kakak tutor di IPSeru. Aku bisa jelasin materi step by step, kasih latihan soal, dan bantu hitung. Tanya aja, nggak usah malu 😉" };
+      if (/\b(soal|latihan|kuis|tes|uji)\b/.test(low) && t.length < 60) return { html: pick(["Oke, kita latihan ya! 💪<br>", "Siap, ini soalnya 👇<br>"]) + practice(ch) };
+      for (const [re, h] of APPHELP) if (re.test(low) && /\b(cara|gimana|bagaimana|dimana|mana|bisa|mau|menu|buka|apa)\b/.test(low)) return { html: h };
+      const c = calc(t); if (c) return { html: "Hitung bareng ya 🧮<br>" + c + "<br><small>Ingat urutan: kurung → pangkat/akar → kali/bagi → tambah/kurang.</small>" };
+      // pertanyaan lanjutan ("jelasin lagi", "contohnya?", "kenapa begitu?")
+      if (lastTopic && (/^(jelasin lagi|jelaskan lagi|lagi|lanjut|terus\??|contohnya\??|kenapa( begitu| bisa)?\??|maksudnya\??|gimana caranya\??)$/.test(low) || topicOf(t).length < 3)) { t = t + " " + lastTopic; low = norm(t); }
+      const it = intent(low); let term = topicOf(t);
+      if (it === "beda") {
+        const pr = term.split(/\s+(?:dan|dengan|atau|sama)\s+/).map((x) => x.trim()).filter(Boolean);
+        if (pr.length >= 2) {
+          const A = pr[0], B = pr.slice(1).join(" "), dA = defsFor(A)[0], dB = defsFor(B)[0];
+          if (dA || dB) {
+            lastTopic = A + " " + B; const hits = search(A + " " + B, ch, 8);
+            return { html: `${pick(OPEN)}<br><br>⚖️ <b>${esc(dA ? dA.title : A)}</b> vs <b>${esc(dB ? dB.title : B)}</b><br>` +
+              `1. <b>${esc(dA ? dA.title : A)}</b>: ${esc(dA ? dA.text : "belum ada definisinya di materi IPSeru.")}<br>` +
+              `2. <b>${esc(dB ? dB.title : B)}</b>: ${esc(dB ? dB.text : "belum ada definisinya di materi IPSeru.")}<br><br>` +
+              `💡 <b>Cara gampang ingatnya:</b> bandingkan inti tiap pengertian di atas; kata kuncinya beda, jadi fokus ke <i>apa</i> yang dijelaskan masing-masing.<br><br>${pick(CLOSE)}` + srcLinks(hits), hits };
+          }
+        }
+      }
+      const hits = search(term && term.length > 2 ? term : t, ch, 10);
+      if (!hits.length || hits[0].score < 0.6) return { html: "Hmm, aku belum nemu jawabannya di materi IPSeru 🤔<br>Coba deh:<br>1. Pakai kata kunci yang lebih spesifik (misal nama istilahnya).<br>2. Buka bab yang berkaitan, lalu tanya lagi dari situ.<br>3. Atau ketik <b>soal</b> buat latihan dulu.", hits: [] };
+      const relevant = sentencesAbout(hits, term, null).length > 0;
+      const defs = defsFor(term), dfn = defs[0] || hits.find((h) => h.kind === "istilah" && h.score > hits[0].score * 0.5 && toks(term).every((w) => toks(h.title).some((x) => x.startsWith(w) || w.startsWith(x))));
+      if (!dfn && !relevant) return { html: `Hmm, soal <b>${esc(term || t)}</b> belum ada di materi IPSeru yang aku punya 🤔<br>Coba deh:<br>1. Pakai kata kunci lain (misal nama istilahnya).<br>2. Buka bab yang paling dekat, lalu tanya dari sana.${hits.length ? `<br>3. Mungkin ini membantu: ${srcLinks(hits).replace(/<\/?div[^>]*>/g, "").replace("Pelajari lagi: ", "")}` : ""}`, hits: [] };
+      if (dfn) lastTopic = dfn.title; else lastTopic = term || lastTopic;
+      const topicT = dfn ? dfn.title : term;
+      let body = "";
+      if (it === "why" || it === "how" || it === "ex" || it === "list") {
+        const RE = { why: /\b(karena|sebab|akibat|faktor|penyebab|sehingga|disebabkan|dipengaruhi|agar|supaya|tujuan)\b/, how: /\b(dengan|melalui|cara|langkah|tahap|kemudian|lalu|pertama|kedua|proses|dilakukan)\b/, ex: /\b(contoh|misalnya|misal|seperti|antara lain)\b/, list: /[,;:]|\b(meliputi|terdiri|antara lain|yaitu|yakni|jenis|macam|ciri|fungsi)\b/ }[it];
+        let ss = sentencesAbout(hits, topicT, RE); if (!ss.length) ss = sentencesAbout(hits, topicT, null);
+        const uniq = [...new Map(ss.map((x) => [x[0], x])).values()].slice(0, 4).map((x) => x[0]);
+        const head = { why: `🤔 <b>Kenapa ${esc(topicT)}?</b> Ini alasannya:`, how: `🛠️ <b>Gimana ${esc(topicT)}?</b> Urutannya begini:`, ex: `🌟 <b>Contoh ${esc(topicT)}</b>:`, list: `📋 <b>Poin-poin ${esc(topicT)}</b>:` }[it];
+        if (it === "ex") { const exs = hits.filter((h) => h.ex && toks(topicT).every((w) => toks(h.title + " " + h.ex).some((x) => x.startsWith(w)))).map((h) => h.ex); if (exs.length) uniq.unshift(...exs.slice(0, 2)); }
+        if (uniq.length) body = `${head}<br>${steps([...new Set(uniq)].slice(0, 4))}`;
+        if (dfn && it !== "list") body = `📖 Singkatnya, <b>${esc(dfn.title)}</b> adalah ${esc(String(dfn.text).replace(/^[A-Z]/, (m) => m.toLowerCase()))}<br><br>` + body;
+      }
+      if (!body) {
+        const mat = sentencesAbout(hits, topicT, null).map((x) => x[0]);
+        const uniq = [...new Set(mat)].filter((x) => !dfn || x !== dfn.text).slice(0, 3);
+        if (dfn) body = `📖 <b>${esc(dfn.title)}</b> itu ${esc(String(dfn.text).replace(/^[A-Z]/, (m) => m.toLowerCase()))}`;
+        if (uniq.length) body += (body ? "<br><br>🔎 <b>Biar makin paham, step by step:</b><br>" : "") + steps(uniq);
+        const exc = hits.find((h) => h.ex && toks(topicT).every((w) => toks(h.title + " " + h.ex).some((x) => x.startsWith(w))));
+        const ex = (exc && exc.ex) || sentencesAbout(hits, topicT, /\b(contoh|misalnya|seperti)\b/).map((x) => x[0]).find((x) => !uniq.includes(x));
+        if (ex) body += `<br><br>🌟 <b>Contohnya:</b> ${esc(ex)}`;
+        if (!body) { const top = hits.find((h) => h.kind !== "soal") || hits[0]; body = `💡 <b>${esc(top.title)}</b><br>${steps(sents(top.text).slice(0, 4))}`; }
+      }
+      return { html: `${pick(OPEN)}<br><br>${body}<br><br>${pick(CLOSE)}` + srcLinks(hits), hits };
     }
 
     /* ---------------- Mode AI lewat proxy ---------------- */
