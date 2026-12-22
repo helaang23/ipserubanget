@@ -4,13 +4,34 @@
 
 > 🌐 Domain kustom **ipseru.com** sudah disiapkan. Begitu DNS domain diarahkan ke GitHub Pages (lihat [Domain ipseru.com](#domain-ipserucom)), situs otomatis pindah ke https://ipseru.com.
 
-## 🆕 Kak Seru (chatbot), Kotak Saran → WhatsApp, Tutorial, Unggah materi, Peta kurikulum
+## 🆕 AI real-time gratis, Jurnal & Kalender, Akun Google, demo tutorial, soal lebih menantang
+
+- **⚡ Kak Seru AI real-time**: jawaban muncul kata demi kata (*streaming*). Urutan penyedia: Claude (bila ada `ANTHROPIC_API_KEY`) → **Cloudflare Workers AI** (gratis, tanpa kunci, aktif begitu proxy di-*deploy*) → Gemini (opsional `GEMINI_API_KEY`, kuota gratis AI Studio). Tanpa proxy, situs mencoba layanan publik gratis Pollinations (tanpa jaminan ketersediaan), lalu kembali ke Tutor offline.
+- **📅 Jurnal Belajar** (`#/jurnal`): kalender aktivitas + **streak**, target XP harian, **jadwal belajar** (berulang mingguan, atau *Buat rencana 7 hari* otomatis dari bab terlemah), **input nilai** (formatif, ulangan harian, sumatif, PTS, PAS/PAT, rapor, tryout, tugas; KKM per nilai), grafik XP & nilai per mapel, dan **analisis**: skor gabungan (nilai sekolah 45% + kuis IPSeru 25% + Simulasi TKA 30%), mapel prioritas, dan bab yang perlu diulang (dengan tombol jadwalkan).
+- **👤 Akun** (`#/akun`): masuk dengan **Google** atau email agar progres, jurnal, nilai, dan riwayat TKA tersinkron antarperangkat (Firebase). Selama belum diaktifkan, tersedia **Ekspor/Impor progres** ke file. Cara mengaktifkan: lihat [Mengaktifkan Akun Google](#mengaktifkan-akun-google-firebase).
+- **🎞️ Demo animasi di tiap tutorial**: panel *Cara main* kini punya panggung animasi (papan, piramida, kartu, memori, peta, voting, dilema, tambang, kuis…) dengan jari penunjuk, skor melayang, dan teks langkah yang ikut menyala; memakai soal asli bab itu.
+- **🎬 Video tutorial v2** (`#/tutorial`): ±3 menit, menjelaskan juga Spin Wheel, Maraton, LCC, Online, Karakter, AI, Unggah, TKA, Jurnal, dan Akun.
+- **🧩 Soal lebih menantang**: 291 soal diperbaiki agar jawaban benar tidak lagi "mencolok" (paling panjang/satu-satunya yang positif); pengecoh dibuat sama panjang dan sama meyakinkan. **Simulasi TKA** kini punya **wacana panjang** (5–6 paragraf bernomor, gaya UTBK/TKA) dengan 3–5 soal per wacana untuk semua mapel.
+
+### Mengaktifkan Akun Google (Firebase)
+1. Buat proyek gratis di [console.firebase.google.com](https://console.firebase.google.com), tambahkan aplikasi **Web**.
+2. *Authentication* → *Sign-in method*: aktifkan **Google** dan **Email/Password**. Di *Settings → Authorized domains* tambahkan `helaang23.github.io` (dan `ipseru.com` bila dipakai).
+3. *Firestore Database* → buat database, lalu pasang aturan:
+   ```
+   rules_version = '2';
+   service cloud.firestore { match /databases/{db}/documents {
+     match /users/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }
+   } }
+   ```
+4. Salin objek konfigurasi web (apiKey, authDomain, projectId, appId…) ke `public/js/config.js` pada kunci `firebase`. Kunci web Firebase memang publik; keamanan dijaga oleh aturan di atas.
+
+## Kak Seru (chatbot), Kotak Saran → WhatsApp, Tutorial, Unggah materi, Peta kurikulum
 
 - **🤖 Kak Seru**: tombol *Tanya* di setiap halaman. Kak Seru menjawab dari materi bab tanpa internet, dengan gaya santai dan bertahap: mengenali maksud pertanyaan (apa itu, bedanya, kenapa, bagaimana, contoh, sebutkan), mengingat topik untuk pertanyaan lanjutan ("contohnya?"), memberi latihan soal A–E dan kalkulator, lalu menautkan bab sumbernya. Bila proxy dipasang dengan `ANTHROPIC_API_KEY`, ia beralih ke **mode AI** (Claude) dengan konteks dari materi IPSeru.
 - **💬 Kotak Saran** (`#/saran`): saran otomatis terkirim ke Gmail pengelola lewat [FormSubmit](https://formsubmit.co) (perlu klik *Activate* sekali di email pertama), plus tombol **Kirim lewat WhatsApp** (wa.me). Bila proxy `proxy/` dipasang, saran juga bisa diteruskan otomatis ke WhatsApp lewat Fonnte. Atur di `public/js/config.js`. Saat offline, saran diantrekan lalu dikirim otomatis.
 - **🎓 Tutorial & simulasi** (`#/tutorial`): setiap game punya panduan cara main dan simulasi otomatis dengan soal sungguhan. Tutorial muncul sebelum pertama kali bermain, dan tombol *❓ Cara main* selalu tersedia.
 - **📤 Unggah materi** (`#/unggah`): PDF, DOCX, PPTX, TXT/MD/CSV/JSON diubah menjadi bab baru (mapel *Materiku*). Soal pilihan ganda dan kuncinya, subbab, dan definisi dikenali otomatis, lalu bab itu bisa dimainkan di semua game, termasuk online. Bila proxy punya `ANTHROPIC_API_KEY`, tombol **🧠 Telaah dengan AI** (otomatis untuk file materi) mengirim teks ke endpoint `/analyze`: Claude menelaah isinya lalu menyusun kartu ringkasan, istilah, 20–40 soal berpembahasan, dan memeriksa kunci soal yang sudah ada.
-- **🎬 Video tutorial** (`#/tutorial`): animasi 2 menit dengan narasi suara ElevenLabs (berkas `public/video/`, tidak dibundel ke APK; APK memutarnya dari situs).
+- **🎬 Video tutorial** (`#/tutorial`): animasi ±3 menit dengan narasi suara ElevenLabs (berkas `public/video/`, tidak dibundel ke APK; APK memutarnya dari situs).
 - **🧭 Peta kurikulum** (`#/kurikulum`): pemetaan bab ke lingkup CP Fase E/F (Keputusan Kepala BSKAP No. 046/H/KR/2025). Setiap bab kini punya **≥110 soal**.
 - **📝 TKA lebih sulit**: semua mapel TKA punya soal berstimulus (teks panjang, tabel data, kasus) dengan bentuk PG, PG kompleks, dan benar/salah.
 - **🌐 Online lebih stabil**: room join dicoba ulang, heartbeat dan sambung ulang otomatis, TURN opsional lewat proxy, dan pesan error mikrofon yang jelas.
