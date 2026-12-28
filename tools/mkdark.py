@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "public/css/style.css")
 DST = os.path.join(ROOT, "public/css/dark.css")
 
-COL = re.compile(r"#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b")
+COL = re.compile(r"hsla?\((?:[^()]|\([^()]*\))*\)|#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{3}\b|rgba?\([^)]*\)|\bwhite\b|\bblack\b")
 
 
 def parse(c):
@@ -41,7 +41,25 @@ def fmt(r, g, b, a):
     return h if a >= 0.999 else h + "%02x" % round(a * 255)
 
 
+HSL = re.compile(r"(hsla?\()(.*?)([\d.]+)%(\s*,?\s*)([\d.]+)%(.*)\)$", re.S)
+
+def remap_hsl(c, kind):
+    m = HSL.match(c)
+    if not m: return None
+    s_, l = float(m.group(3)), float(m.group(5)) / 100
+    if kind == "text":
+        if l >= 0.55: return None
+        l2 = 0.96 - l * 0.5
+    elif kind == "line":
+        if l < 0.6: return None
+        l2 = 0.17 + (1 - l) * 0.45; s_ *= 0.6
+    else:
+        if l < 0.58: return None
+        l2 = 0.112 + (1 - l) * 0.5; s_ *= 0.5
+    return f"{m.group(1)}{m.group(2)}{s_:.0f}%{m.group(4)}{l2*100:.0f}%{m.group(6)})"
+
 def remap(c, kind):
+    if c.lower().startswith("hsl"): return remap_hsl(c, kind)
     r, g, b, a = parse(c)
     h, l, s = colorsys.rgb_to_hls(r, g, b)
     if kind == "text":

@@ -241,7 +241,7 @@ input:focus, select:focus { box-shadow: 0 0 0 4px #3b286822; }
 .bst span { background: #1d1d1d1f; }
 .bbrow { background: #180f2d; }
 .bbrow.fixed { background: #142f23; border-color: #316443; }
-.bbk { background: #1d1d1d; }
+.bbk { border: 2px solid hsl(var(--h) 36% 26%); background: #1d1d1d; color: hsl(var(--h) 55% 80%); }
 .bprow { background: #180f2d; }
 .bprow select, .bcloze select { background: #1d1d1d; }
 .cz.ok { background: #163621; }

@@ -117,7 +117,8 @@
     if (sc) return sc;
     if (v === "rp") return { svg: Rc(0, 0, 200, 145, "#e23b3b") + Rc(0, 145, 200, 145, "#f8fafc"), col: "linear-gradient(#e23b3b 50%,#f8fafc 50%)" };
     if (v === "sj") return { svg: Rc(0, 0, 200, 290, "#fb923c") + Rc(0, 0, 200, 150, "#f472b6", 0, 'opacity=".75"') + C(160, 60, 22, "#fde68a"), col: "linear-gradient(#f472b6,#fb923c)" };
-    return { svg: Rc(0, 0, 200, 290, v) + C(30, 40, 26, "#fff", 'opacity=".18"') + C(175, 230, 40, "#fff", 'opacity=".14"'), col: v };
+    const hi = shade(v, 0.35), lo = shade(v, -0.12);
+    return { svg: Rc(0, 0, 200, 290, grad("b", v) || v) + C(30, 40, 26, "#fff", 'opacity=".16"') + C(175, 230, 40, "#fff", 'opacity=".12"') + C(168, 64, 9, "#fff", 'opacity=".18"'), col: `radial-gradient(circle at 50% 38%, ${hi}, ${lo})` };
   }
 
   buildScenes();
@@ -165,7 +166,7 @@
 
   function eyes(i) {
     const L = 87, Rr = 113, y = 73;
-    const dot = (x) => E(x, y, 3.6, 4.6, INK) + C(x + 1.2, y - 1.6, 1.3, "#fff");
+    const dot = (x) => E(x, y, 4, 5, INK) + E(x, y + 0.9, 2.7, 3.2, "#5a3a24") + E(x, y + 1.2, 1.5, 1.9, INK) + C(x + 1.4, y - 1.9, 1.35, "#fff") + C(x - 1.3, y + 2.2, 0.6, "#fff", 'opacity=".8"') + S(`M${x - 4.6} ${y - 3.2} Q${x} ${y - 6.6} ${x + 4.8} ${y - 3}`, INK, 1.5);
     const happy = (x) => S(`M${x - 5} ${y + 1} Q${x} ${y - 6} ${x + 5} ${y + 1}`, INK, 2.6);
     switch (i) {
       case 1: return happy(L) + happy(Rr);
@@ -440,6 +441,26 @@
     return "";
   }
 
+  /* ---------- kualitas HD: gradasi lembut bersama (satu <defs> global, selalu ter-render) ---------- */
+  const GD = new Set();
+  let defsEl = null;
+  function grad(kind, c) {
+    if (!c || c[0] !== "#") return null;
+    const id = "avg-" + kind + "-" + c.slice(1).toLowerCase();
+    if (!GD.has(id) && typeof document !== "undefined" && document.body) {
+      if (!defsEl) { const w = document.createElementNS("http://www.w3.org/2000/svg", "svg"); w.setAttribute("aria-hidden", "true"); w.setAttribute("style", "position:absolute;width:0;height:0;overflow:hidden;pointer-events:none"); w.innerHTML = "<defs></defs>"; document.body.appendChild(w); defsEl = w.firstChild; }
+      let g;
+      if (kind === "s") g = `<radialGradient id="${id}" cx=".4" cy=".32" r=".8"><stop offset="0" stop-color="${shade(c, 0.16)}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.13)}"/></radialGradient>`;
+      else if (kind === "h") g = `<linearGradient id="${id}" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="${shade(c, 0.22)}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.28)}"/></linearGradient>`;
+      else if (kind === "b") g = `<radialGradient id="${id}" cx=".5" cy=".36" r=".75"><stop offset="0" stop-color="${shade(c, 0.35)}"/><stop offset="1" stop-color="${shade(c, -0.12)}"/></radialGradient>`;
+      else g = `<linearGradient id="${id}" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="${shade(c, 0.14)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${shade(c, -0.18)}"/></linearGradient>`;
+      defsEl.insertAdjacentHTML("beforeend", g);
+      GD.add(id);
+    }
+    return GD.has(id) ? `url(#${id})` : null;
+  }
+  const refill = (str, col, kind) => { const u = grad(kind, col); return u ? str.split(`fill="${col}"`).join(`fill="${u}"`) : str; };
+
   const memo = new Map();
   /* mode: "full" (badan penuh) | "head" (potret kepala) */
   function svg(cfg, mode) {
@@ -465,13 +486,18 @@
     o += T.b;
     if (hide !== 2) o += C(68, 75, 7, skin, OUT(skin)) + C(132, 75, 7, skin, OUT(skin)) + C(68, 75, 3.5, sd) + C(132, 75, 3.5, sd);
     o += E(100, 70, 32, 37, skin, OUT(skin)) + E(100, 104, 14, 3, sd, 'opacity=".35"');
+    o += E(90, 52, 13, 8, "#fff", 'opacity=".13"') + E(79, 87, 7, 4, "#ff7a7a", 'opacity=".16"') + E(121, 87, 7, 4, "#ff7a7a", 'opacity=".16"');
     o += face(a.f, hcol) + brows(a.b, a.r === 0 ? shade(skin, -0.5) : hcol) + eyes(a.e) + P("M98 80 Q100 84 102 80", "none", `stroke="${sd}" stroke-width="2" stroke-linecap="round"`) + mouth(a.m);
     o += hg(hairFront);
     if (hide === 2) o += wg(wf);
     o += accessory(a.a, hwc, hide === 2) + glasses(a.g);
     if (hide !== 2) o += wg(wf);
     const vb = full ? "0 0 200 290" : "36 0 128 128";
-    return `<svg class="avsvg" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="avatar">${o}</svg>`;
+    const bgPart = full ? bg.svg : "";
+    let body = o.slice(bgPart.length);
+    body = refill(body, skin, "s"); body = refill(body, hcol, "h");
+    [tcol, pcol, hwc].forEach((c) => (body = refill(body, c, "c")));
+    return `<svg class="avsvg" xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="avatar" shape-rendering="geometricPrecision">${bgPart}${body}</svg>`;
   }
   const bgCol = (cfg) => bgFill((norm(cfg) || DEF).bg).col;
 

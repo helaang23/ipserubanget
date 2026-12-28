@@ -21,7 +21,7 @@ E = {
  "🔴": "circle", "🟡": "circle", "🟢": "circle", "🟠": "circle", "🟣": "circle", "🔵": "circle", "🟤": "circle", "⚫": "circle", "⭕": "circle",
  "🟥": "square", "🟩": "square", "🟨": "square", "🟦": "square", "🟪": "square", "🟫": "square", "⬛": "square", "⬜": "square", "🔲": "square-dashed",
  # navigasi & aksi
- "▶": "play", "⏸": "pause", "⏹": "square", "⏭": "skip-forward", "⏮": "skip-back", "⏩": "fast-forward", "⏫": "chevrons-up", "🔄": "refresh-cw",
+ "▶": "play", "⏸": "pause", "⏹": "square", "⏭": "skip-forward", "⏮": "skip-back", "⏩": "fast-forward", "⏫": "chevrons-up", "🔄": "refresh-cw", "↩": "undo-2", "↪": "redo-2",
  "🔁": "repeat", "🔀": "shuffle", "🔃": "refresh-cw", "➕": "plus", "➖": "minus", "➗": "divide", "✖": "x", "🔍": "search", "🔎": "search",
  "🔒": "lock", "🔓": "lock-open", "🔐": "lock-keyhole", "🗝": "key-round", "🔑": "key-round", "⚙": "settings", "🛠": "wrench", "🔧": "wrench",
  "🔨": "hammer", "⚒": "hammer", "⛏": "pickaxe", "🗑": "trash-2", "✏": "pencil", "✍": "pen-line", "🖊": "pen", "🖌": "paintbrush", "🖍": "highlighter",
