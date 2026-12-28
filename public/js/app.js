@@ -123,17 +123,17 @@
     app.innerHTML = `
     <header class="lt"><small>${HR[now.getDay()]}, ${now.getDate()} ${BL[now.getMonth()]}</small><h1>Beranda</h1></header>
     ${name ? "" : `<section class="ios-card hm-name"><b>${salam}! Siapa namamu?</b><div class="namebox"><input id="nm" placeholder="Tulis namamu" maxlength="20"><button class="btn" id="nmok">Simpan</button></div></section>`}
-    <a class="ios-card hm-streak" href="#/jurnal">
+    <div class="ios-duo"><div class="duo-c"><h2 class="ios-h only-wide">Hari ini</h2><a class="ios-card hm-streak" href="#/jurnal">
       <span class="flame" aria-hidden="true"><i></i></span>
       <span class="hs-t"><b>${st.cur}</b><span>hari beruntun</span><small>${st.cur ? `Terbaik ${st.best} hari` : "Belajar hari ini untuk mulai streak"}</small></span>
       <span class="ring" style="--p:${pct}"><em>${ex.xp}<small>/${tg.xp} XP</small></em></span><span class="chev">›</span>
-    </a>
-    ${lc ? `<h2 class="ios-h">Lanjutkan belajar</h2>
+    </a></div>
+    ${lc ? `<div class="duo-c"><h2 class="ios-h">Lanjutkan belajar</h2>
     <section class="ios-card hm-cont2">
       <a class="hc-top" href="#/bab/${lc.id}"><span class="art" style="--sc:${lcS.color}">${lc.icon}${lcK ? `<b class="play">▶</b>` : ""}</span><span class="hc-t"><small>${lcS.icon} ${esc(lcS.name)} · ${U.KELAS_N[lc.kelas] || ""}</small><b>${esc(lc.title)}</b><span>${lcK ? `${lcK.icon} ${esc(lcK.name)}` : esc(lc.tagline || "")}</span></span></a>
       <div class="hc-prog"><i style="width:${lcPct}%"></i></div>
       <div class="hc-btns">${lcK ? `<a class="pill-btn pri" href="#/setup/${lcK.id}/${lc.id}${lcK.bot ? "/bot" : ""}">▶ Main</a>` : `<a class="pill-btn pri" href="#/kuis/${lc.id}">▶ Kuis</a>`}<a class="pill-btn" href="#/bab/${lc.id}/materi">📖 Materi</a></div>
-    </section>` : ""}
+    </section></div>` : ""}</div>
     <div class="ios-hrow"><h2 class="ios-h">Mulai sekarang</h2><a href="#/main" class="ios-more">Semua ›</a></div>
     <section class="hscroll">${MODES.map(([h, ic, t, d, c]) => `<a class="mode-tile ${c}" href="${h}"><b>${t}</b><small>${d}</small><i>${ic}</i></a>`).join("")}</section>
     <section id="materi">
@@ -161,10 +161,10 @@
       const s = subj(hf.s);
       list.innerHTML = `<p class="ios-foot">${esc(s.desc)}</p>` + [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); return G.length ? `<div class="glabel">${U.KELAS_N[k]} · ${G.length} bab</div><div class="glist ch-glist">${G.map(chRow).join("")}</div>` : ""; }).join("");
     };
-    app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; store.set("ipseru-hf", hf); draw(); x.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
+    app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; store.set("ipseru-hf", hf); draw(); const r = x.parentNode; if (r.scrollTo) r.scrollTo({ left: x.offsetLeft - r.clientWidth / 2 + x.offsetWidth / 2, behavior: "smooth" }); }));
     app.querySelectorAll("[data-kf]").forEach((x) => (x.onclick = () => { hf.k = +x.dataset.kf; store.set("ipseru-hf", hf); app.querySelectorAll("[data-kf]").forEach((y) => y.classList.toggle("on", y === x)); draw(); }));
     draw();
-    const on = app.querySelector(".chips .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
+    const on = app.querySelector(".chips .on"); if (on) { const r = on.parentNode; r.scrollLeft = on.offsetLeft - r.clientWidth / 2 + on.offsetWidth / 2; }
     const ok = $("#nmok");
     if (ok) ok.onclick = () => { const v = $("#nm").value.trim(); if (v) { Profile.d.name = v; Profile.save(); toast(`Halo, ${v}! 👋`); home(); } };
   }

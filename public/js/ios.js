@@ -18,7 +18,62 @@
   if (mq && mq.addEventListener) mq.addEventListener("change", applyUi);
   applyUi();
   const haptic = (ms) => { if (ui().haptic && navigator.vibrate) try { navigator.vibrate(ms || 8); } catch {} };
-  window.IOS = { ui, setUi, haptic };
+
+  /* ---------- Ikon garis bergaya iOS menggantikan emoji ---------- */
+  const SRC = window.IC_SRC || {}, EMAP = window.IC_EMOJI || {};
+  const DOTS = { "🔴": "#ff3b30", "🟠": "#ff9500", "🟡": "#ffcc00", "🟢": "#34c759", "🔵": "#007aff", "🟣": "#af52de", "🟤": "#a2845e", "⚫": "#1c1c1e", "⭕": "", "🟥": "#ff3b30", "🟧": "#ff9500", "🟨": "#ffcc00", "🟩": "#34c759", "🟦": "#007aff", "🟪": "#af52de", "🟫": "#a2845e", "⬛": "#1c1c1e", "⬜": "#e5e5ea" };
+  const TINT = { flame: "orange", star: "yellow", sparkles: "yellow", trophy: "yellow", medal: "yellow", award: "yellow", crown: "yellow", zap: "yellow", lightbulb: "yellow", "circle-check": "green", check: "green", "square-check": "green", "circle-x": "red", ban: "red", "triangle-alert": "orange", heart: "pink", siren: "red", "party-popper": "pink", gem: "teal", target: "red", flag: "red", bot: "indigo" };
+  let sprite = null;
+  function sym(n) {
+    if (!SRC[n]) return false;
+    if (!sprite) { sprite = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sprite.setAttribute("aria-hidden", "true"); sprite.style.cssText = "position:absolute;width:0;height:0;overflow:hidden"; document.body.insertBefore(sprite, document.body.firstChild); }
+    if (!sprite.querySelector("#i-" + n)) sprite.insertAdjacentHTML("beforeend", `<symbol id="i-${n}" viewBox="0 0 24 24">${SRC[n]}</symbol>`);
+    return true;
+  }
+  const IC = (n, cls) => sym(n) ? `<svg class="ic ic-${n}${TINT[n] ? " t-" + TINT[n] : ""}${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"></use></svg>` : "";
+  const SURR = "[\\uD83C-\\uD83E][\\uDC00-\\uDFFF]", BMP = "[\\u2600-\\u2604\\u2607-\\u2712\\u2714\\u2716\\u2718-\\u2793\\u2795-\\u279B\\u279D-\\u27A0\\u27A2-\\u27BF\\u25B6\\u25C0\\u2B1B\\u2B1C\\u2B50\\u2B55\\u231A\\u231B\\u23E9-\\u23FA\\u2139\\u24C2\\u3030\\u303D]";
+  const ONE = `(?:\\uD83C[\\uDDE6-\\uDDFF]\\uD83C[\\uDDE6-\\uDDFF]|${SURR}|${BMP})`;
+  const ERX = new RegExp(`${ONE}(?:\\uFE0F|\\uD83C[\\uDFFB-\\uDFFF]|\\u200D${ONE})*\\uFE0F?`, "g");
+  const keyOf = (e) => e.replace(/\uFE0F|\uD83C[\uDFFB-\uDFFF]/g, "");
+  function iconFor(e) { const k = keyOf(e); return EMAP[k] || EMAP[k.split("\u200D")[0]] || null; }
+  const SKIP = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE|PRE|svg|SVG|NOSCRIPT|TITLE)$/;
+  const keepRaw = () => /^#\/(play|bot|join)/.test(location.hash);
+  function conv(t) {
+    const v = t.nodeValue; if (!v || !ERX.test(v)) return; ERX.lastIndex = 0;
+    const par = t.parentNode; if (!par || par.closest && par.closest("[data-noicon]")) return;
+    if (par.nodeName === "OPTION" || par.nodeName === "SELECT") { t.nodeValue = v.replace(ERX, (e) => (keepRaw() ? e : "")).replace(/^\s+/, ""); return; }
+    const keep = keepRaw(); let html = "", last = 0, any = false, m;
+    const esc = (x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    ERX.lastIndex = 0;
+    while ((m = ERX.exec(v))) {
+      const e = m[0], k = keyOf(e); let rep = null;
+      if (k in DOTS) rep = `<i class="dot" style="${DOTS[k] ? "background:" + DOTS[k] : "box-shadow:inset 0 0 0 2px currentColor"}"></i>`;
+      else { const n = iconFor(e); if (n) rep = IC(n); }
+      if (rep == null) { if (keep) continue; rep = ""; }
+      html += esc(v.slice(last, m.index)) + rep; last = m.index + e.length; any = true;
+    }
+    if (!any) return;
+    html += esc(v.slice(last));
+    if (!html.replace(/<[^>]+>/g, "").trim() && !/<svg|<i /.test(html)) { t.nodeValue = ""; return; }
+    const span = document.createElement("span"); span.className = "ict"; span.innerHTML = html.replace(/^(<svg[^>]*><use[^>]*><\/use><\/svg>|<i [^>]*><\/i>)\s+/, "$1 ");
+    par.replaceChild(span, t);
+    if (span.childNodes.length && !span.textContent.trim()) span.classList.add("only");
+  }
+  function scan(root) {
+    if (!root) return;
+    if (root.nodeType === 3) return conv(root);
+    if (root.nodeType !== 1 || SKIP.test(root.nodeName) || root.classList.contains("ict")) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => { let p = n.parentNode; return p && !SKIP.test(p.nodeName) && !(p.closest && p.closest("svg,textarea,[data-noicon]")) ? 1 : 2; } });
+    const L = []; let n; while ((n = w.nextNode())) if (ERX.test(n.nodeValue)) { ERX.lastIndex = 0; L.push(n); } else ERX.lastIndex = 0;
+    L.forEach(conv);
+  }
+  const mo = new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") conv(m.target); else m.addedNodes.forEach(scan); } });
+  function startIcons() { scan(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+  if (document.body) startIcons(); else document.addEventListener("DOMContentLoaded", startIcons);
+  /* judul tab tanpa emoji */
+  const ttl = () => { const t = document.title.replace(ERX, "").replace(/\s{2,}/g, " ").trim(); if (t !== document.title) document.title = t; };
+  new MutationObserver(ttl).observe(document.querySelector("title") || document.head, { childList: true, subtree: true, characterData: true }); ttl();
+  window.IOS = { ui, setUi, haptic, IC, scan };
 
   const ROOTS = /^#?\/?(|main|kamu|cari)$/;
   const HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -32,6 +87,13 @@
     const esc = (s) => U.esc(s);
     const subj = (id) => CONTENT.subjects.find((s) => s.id === id);
     const lastCh = () => U.ch(store.get("ipseru-lastch")) || CONTENT.chapters[0];
+    /* Palet mapel ala warna sistem iOS + ikon bab/game yang belum punya padanan ikon garis */
+    const PAL = { sosiologi: "#af52de", geografi: "#30b0c7", ekonomi: "#ff9500", pkn: "#ff3b30", sejarah: "#a2845e", matematika: "#007aff", bindo: "#ff2d55", bing: "#5856d6" };
+    CONTENT.subjects.forEach((s) => { if (PAL[s.id]) s.color = PAL[s.id]; });
+    const subjIc = {}; CONTENT.subjects.forEach((s) => (subjIc[s.id] = s.icon));
+    const known = (e) => !!iconFor(e || "");
+    CONTENT.chapters.forEach((c) => { if (!known(c.icon)) c.icon = subjIc[c.subject] || "📖"; });
+    (window.Games ? Games.list : []).forEach((g) => { if (!known(g.icon)) g.icon = "🎮"; });
 
     /* ---------- Bilah navigasi: tombol kembali + judul ringkas saat menggulir ---------- */
     const nb = $("#navbar"), nbT = $("#nb-t"), back = $("#nb-back");
@@ -52,6 +114,25 @@
     }
     new MutationObserver(() => { clearTimeout(refreshTitle.t); refreshTitle.t = setTimeout(refreshTitle, 30); }).observe(app, { childList: true, subtree: false });
 
+
+    /* ---------- Bilah samping (laptop/PC) ---------- */
+    const SIDE = [[null, [["#/", "house", "Beranda", "home"], ["#/main", "gamepad-2", "Main", "main"], ["#/kamu", "user", "Kamu", "kamu"], ["#/cari", "search", "Cari", "cari"]]],
+      ["Belajar", [["#/jurnal", "calendar-days", "Jurnal", "jurnal", "#ff9500"], ["#/tka", "target", "Simulasi TKA", "tka", "#ff3b30"], ["#/acak", "shuffle", "Putar Acak", "acak", "#34c759"], ["#/maraton", "footprints", "Maraton", "maraton", "#af52de"], ["#/lcc", "trophy", "Cerdas Cermat", "lcc", "#007aff"], ["#/online", "globe", "Main Online", "online", "#30b0c7"]]],
+      ["Lainnya", [["#/tutorial", "graduation-cap", "Tutorial", "tutorial", "#5ac8fa"], ["#/unggah", "upload", "Unggah materi", "unggah", "#5856d6"], ["#/kurikulum", "compass", "Kurikulum", "kurikulum", "#34c759"], ["#/pengaturan", "settings", "Pengaturan", "pengaturan", "#8e8e93"]]]];
+    const side = document.createElement("aside"); side.className = "side"; side.id = "side"; side.setAttribute("aria-label", "Navigasi");
+    function drawSide() {
+      const d = Profile.d;
+      side.innerHTML = `<a href="#/" class="sd-logo"><span class="sd-mark">${IC("triangle")}</span><b>IPS<em>eru!</em></b></a>
+        <a href="#/cari" class="sd-search">${IC("search")}<span>Cari bab, istilah, fitur</span></a>
+        ${SIDE.map(([h, L]) => `${h ? `<div class="sd-h">${h}</div>` : ""}<nav class="sd-list">${L.map(([href, ic, t, k, c]) => `<a href="${href}" data-sd="${k}">${c ? `<span class="ic-tile sm" style="--tc:${c}">${IC(ic)}</span>` : IC(ic)}<span>${t}</span></a>`).join("")}</nav>`).join("")}
+        <div class="sd-foot"><a class="sd-me" href="#/kamu"><span class="me-av sm">${U.av({ name: d.name || "?", c: 4, av: d.av }, 1)}</span><span><b>${esc(d.name || "Pelajar")}</b><small>Lv ${Profile.level()} · ${d.xp} XP</small></span></a></div>`;
+    }
+    drawSide(); document.body.appendChild(side);
+    function markSide(h) {
+      const k = h === "/" ? "home" : (h.split("/")[1] || "home"), map = { profil: "kamu", karakter: "kamu", akun: "kamu", bab: "home", kuis: "home", hots: "home", bank: "home", sortir: "home", setup: "main", arena: "main", play: "main", bot: "main", join: "online" };
+      const key = map[k] || k;
+      side.querySelectorAll("[data-sd]").forEach((a) => a.classList.toggle("on", a.dataset.sd === key));
+    }
     /* ---------- Rute: tombol kembali, dock, mini bar ---------- */
     const DOCK_ON = /^\/(|main|kamu|cari|bab\/\w+(\/\w+)?|jurnal(\/.*)?|akun|profil|pengaturan|tutorial|kurikulum|unggah|saran|pasang|tka|acak|maraton|arena|lcc|online|karakter)$/;
     window.addEventListener("ipseru:route", (e) => {
@@ -59,14 +140,16 @@
       document.body.classList.toggle("at-root", root);
       document.body.classList.toggle("no-dock", !DOCK_ON.test(h));
       document.body.dataset.page = (h.split("/")[1] || "home");
-      mini(h);
+      if (/^\/(|kamu|pengaturan|profil|karakter)$/.test(h)) drawSide(); mini(h); markSide(h);
     });
     document.addEventListener("click", (e) => { if (e.target.closest(".tabbar a, .tb-search, .seg button, .chips button, .ios-sw, .pill-btn")) haptic(); });
 
+    const miniEl = $("#mini");
     function mini(h) {
-      const m = $("#mini"), c = U.ch(store.get("ipseru-lastch"));
-      const show = c && /^\/(|main|kamu|cari)$/.test(h);
-      m.hidden = !show; document.body.classList.toggle("has-mini", !!show);
+      const m = miniEl, c = U.ch(store.get("ipseru-lastch"));
+      const wide = window.matchMedia && matchMedia("(min-width: 1100px)").matches, show = c && (wide || /^\/(|main|kamu|cari)$/.test(h)), home = wide ? side.querySelector(".sd-foot") : $("#dock");
+      if (home && m.parentNode !== home) home.insertBefore(m, home.firstChild);
+      m.hidden = !show; document.body.classList.toggle("has-mini", !!show && !wide);
       if (!show) return;
       const s = subj(c.subject) || { color: "#888", name: "" }, k = c.khas && Games.get(c.khas), P = Profile.c(c.id);
       const pct = Math.round((100 * (P.read.length / Math.max(1, c.cards.length) + P.quiz / 100 + (P.played ? 1 : 0))) / 3);
@@ -112,11 +195,11 @@
       const tka = (d.tka || []).slice(-1)[0], N = J.nilai(), nAvg = N.length ? Math.round(N.reduce((s, x) => s + x.v, 0) / N.length) : null;
       const now = new Date();
       app.innerHTML = `<header class="lt"><h1>Kamu</h1><div class="lt-btns"><a class="nb-btn" href="#/tutorial" aria-label="Bantuan">?</a><a class="nb-btn" href="#/pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a></div></header>
-        <section class="ios-card me-card"><a class="me-top" href="#/profil"><span class="me-av">${U.av({ name: d.name || "?", c: 4, av: d.av }, 1)}</span><span class="me-t"><b>${esc(d.name || "Pelajar")}</b><small>Lv ${Profile.level()} · ${d.xp} XP · Lihat profil</small><i class="lvbar"><i style="width:${lp}%"></i></i></span><i class="chev">›</i></a>
-          <div class="hc-btns"><a class="pill-btn" href="#/karakter">🎨 Karakter</a><a class="pill-btn" href="#/akun">👤 Akun & sinkron</a></div></section>
-        <div class="ios-hrow"><h2 class="ios-h">Hari ini</h2><span class="ios-sub">${HR[now.getDay()].slice(0, 3)}, ${now.getDate()} ${BL[now.getMonth()].slice(0, 3)}</span></div>
+        <div class="ios-duo"><div class="duo-c"><h2 class="ios-h only-wide">Profil</h2><section class="ios-card me-card"><a class="me-top" href="#/profil"><span class="me-av">${U.av({ name: d.name || "?", c: 4, av: d.av }, 1)}</span><span class="me-t"><b>${esc(d.name || "Pelajar")}</b><small>Lv ${Profile.level()} · ${d.xp} XP · Lihat profil</small><i class="lvbar"><i style="width:${lp}%"></i></i></span><i class="chev">›</i></a>
+          <div class="hc-btns"><a class="pill-btn" href="#/karakter">🎨 Karakter</a><a class="pill-btn" href="#/akun">👤 Akun & sinkron</a></div></section></div>
+        <div class="duo-c"><div class="ios-hrow"><h2 class="ios-h">Hari ini</h2><span class="ios-sub">${HR[now.getDay()].slice(0, 3)}, ${now.getDate()} ${BL[now.getMonth()].slice(0, 3)}</span></div>
         <a class="ios-card today" href="#/jurnal"><div class="td-l"><small>⏱ XP hari ini</small><div class="bignum">${ex.xp}<span>/ ${tg.xp} XP</span></div><p>${done ? "Target harian tercapai 🎉" : `${tg.xp - ex.xp} XP lagi menuju target`}</p><span class="chip-pill">🔥 ${st.cur} hari beruntun</span></div>
-          <span class="ring big ${done ? "done" : ""}" style="--p:${pct}"><em>${done ? "✓" : pct + "%"}</em></span></a>
+          <span class="ring big ${done ? "done" : ""}" style="--p:${pct}"><em>${done ? "✓" : pct + "%"}</em></span></a></div></div>
         <div class="ios-hrow"><h2 class="ios-h">Aktivitas</h2><span class="ios-sub">Pekan ini</span></div>
         <section class="act-grid">
           <a class="ios-card act" href="#/jurnal/kalender"><small>📅 Pekan ini</small><div class="bignum sm">${wxp}<span>XP</span></div><div class="wk">${wk.map((x, i) => `<span class="${x.today ? "on" : ""} ${x.fut ? "fut" : ""}"><i style="height:${x.xp ? Math.max(14, Math.round((100 * x.xp) / wmax)) : 0}%"></i><b>${"SSRKJSM"[i]}</b></span>`).join("")}</div></a>
@@ -124,12 +207,12 @@
           <a class="ios-card act" href="#/online"><small>🌐 Belajar bersama</small><b class="act-t">Main soal yang sama dengan teman, langsung.</b><span class="mini-btn">Buka ruang</span></a>
           <a class="ios-card act" href="#/jurnal/nilai"><small>📝 Nilai sekolah</small><div class="bignum sm">${nAvg != null ? nAvg : "–"}<span>rata-rata</span></div><p class="muted small">${N.length ? `${N.length} nilai tercatat` : "Catat formatif, PTS, rapor"}</p><div class="eq">${[0, 1, 2, 3, 4].map((i) => `<i style="height:${N.length ? 30 + ((N[N.length - 1 - i] || {}).v || 0) * 0.7 : 30}%"></i>`).join("")}</div></a>
         </section>
-        <div class="ios-hrow"><h2 class="ios-h">Sorotan</h2><span class="ios-sub">28 hari</span></div>
+        <div class="ios-duo"><div class="duo-c"><div class="ios-hrow"><h2 class="ios-h">Sorotan</h2><span class="ios-sub">28 hari</span></div>
         <section class="spot"><small>KILAS BALIK · ${BL[now.getMonth()].toUpperCase()} ${now.getFullYear()}</small><b>${top ? `${top.c.icon} ${esc(top.c.title)}` : "Mulai petualanganmu"}</b><p>${top ? `Bab yang paling sering kamu pelajari. Kamu sudah menguasai penuh ${mastered} bab.` : "Buka satu bab, baca materinya, lalu main game khasnya."}</p>
-          <div class="hc-btns"><a class="pill-btn light" href="${top ? `#/bab/${top.c.id}` : "#/"}">▶ ${top ? "Lanjut belajar" : "Pilih bab"}</a><a class="pill-btn glass" href="#/jurnal/analisis">Analisis</a></div></section>
-        <section class="ios-card pattern"><div class="pt-h"><small>📊 Pola belajar</small><a href="#/jurnal/analisis" class="ios-more">28 hari ›</a></div>
+          <div class="hc-btns"><a class="pill-btn light" href="${top ? `#/bab/${top.c.id}` : "#/"}">▶ ${top ? "Lanjut belajar" : "Pilih bab"}</a><a class="pill-btn glass" href="#/jurnal/analisis">Analisis</a></div></section></div>
+        <div class="duo-c"><h2 class="ios-h only-wide">Pola belajar</h2><section class="ios-card pattern"><div class="pt-h"><small>📊 Pola belajar</small><a href="#/jurnal/analisis" class="ios-more">28 hari ›</a></div>
           <b class="pt-t">${totXp ? `Kamu paling rajin di hari ${HR[bestDow]}` : "Belum ada catatan belajar"}</b><p class="muted small">${totXp ? `${Math.round((100 * byDow[bestDow]) / totXp)}% dari total ${totXp} XP-mu` : "Setiap XP yang kamu dapat akan tercatat di sini."}</p>
-          <div class="bars">${days.map((x) => `<i class="${x.dow === bestDow && x.xp ? "hi" : ""}" style="height:${x.xp ? Math.max(6, Math.round((100 * x.xp) / dmax)) : 3}%"></i>`).join("")}</div><div class="bars-x"><span>${days[0].k.slice(8)}/${days[0].k.slice(5, 7)}</span><span>Hari ini</span></div></section>
+          <div class="bars">${days.map((x) => `<i class="${x.dow === bestDow && x.xp ? "hi" : ""}" style="height:${x.xp ? Math.max(6, Math.round((100 * x.xp) / dmax)) : 3}%"></i>`).join("")}</div><div class="bars-x"><span>${days[0].k.slice(8)}/${days[0].k.slice(5, 7)}</span><span>Hari ini</span></div></section></div></div>
         <h2 class="ios-h">Lainnya</h2>
         <section class="glist">${row("#/jurnal", "#ff9f0a", "📅", "Jurnal & kalender", "Streak, jadwal belajar")}${row("#/jurnal/analisis", "#5e5ce6", "📈", "Statistik & analisis", "Bab yang perlu ditingkatkan")}${row("#/jurnal/nilai", "#34c759", "📝", "Nilai sekolah", "Formatif, PTS, rapor")}${row("#/akun", "#0a84ff", "☁️", "Akun & sinkron", "Masuk Google, cadangan")}${row("#/pengaturan", "#8e8e93", "⚙️", "Pengaturan", "Tema, haptik, target")}${row("#/saran", "#ff453a", "📮", "Kirim saran", "")}</section>`;
     });
