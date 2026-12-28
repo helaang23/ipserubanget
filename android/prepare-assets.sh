@@ -13,5 +13,5 @@ rm -rf build-assets/video
 find build-assets/js -name "*.js" -print0 | while IFS= read -r -d '' f; do
   npx --yes esbuild@0.24.0 "$f" --target=chrome55 --charset=utf8 --log-level=warning --outfile="$f" --allow-overwrite
 done
-npx --yes esbuild@0.24.0 build-assets/css/style.css --target=chrome55 --log-level=warning --outfile=build-assets/css/style.css --allow-overwrite
+for c in style ios dark; do npx --yes esbuild@0.24.0 "build-assets/css/$c.css" --target=chrome55 --log-level=warning --outfile="build-assets/css/$c.css" --allow-overwrite; done
 echo "Aset siap: $(find build-assets -type f | wc -l) file"

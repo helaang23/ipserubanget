@@ -68,8 +68,9 @@
   function go() {
     const h = location.hash.slice(1) || "/";
     window.scrollTo(0, 0);
-    const tb = /^\/tka/.test(h) ? "home" : /^\/acak/.test(h) ? "acak" : /^\/maraton/.test(h) ? "maraton" : /^\/(arena|setup\/\w+\/\w+\/bot|bot|lcc)/.test(h) ? "arena" : /^\/(online|join|play)/.test(h) ? "online" : /^\/(profil|karakter|jurnal|akun)/.test(h) ? "profil" : /^\/(bab|kuis|hots|sortir|$)/.test(h) || h === "/" ? "home" : "";
-    document.querySelectorAll(".tabbar [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
+    const tb = /^\/(cari)/.test(h) ? "cari" : /^\/(kamu|profil|karakter|jurnal|akun|pengaturan)/.test(h) ? "kamu" : /^\/(main|acak|maraton|arena|setup|bot|lcc|online|join|play|tka)/.test(h) ? "main" : /^\/(bab|kuis|hots|sortir|bank|$)/.test(h) || h === "/" ? "home" : "";
+    document.querySelectorAll("#dock [data-tb]").forEach((a) => a.classList.toggle("on", a.dataset.tb === tb));
+    window.dispatchEvent(new CustomEvent("ipseru:route", { detail: { h, tb } }));
     for (const [re, fn] of routes) { const m = h.match(re); if (m) return fn(...m.slice(1)); }
     home();
   }
@@ -108,54 +109,62 @@
   /* ---------------- Beranda ---------------- */
   let hf = store.get("ipseru-hf") || { s: "", k: 0 };
   function home() {
-    const name = Profile.d.name, lc = getCh(store.get("ipseru-lastch")), [a, b] = Profile.lvlRange(), pct = Math.round(((Profile.d.xp - a) / (b - a)) * 100);
+    const name = Profile.d.name, lc = getCh(store.get("ipseru-lastch"));
     if (!hf.s || !subj(hf.s)) hf.s = lc ? lc.subject : CONTENT.subjects[0].id;
     const sp = (s) => { const L = CONTENT.chapters.filter((c) => c.subject === s.id); return [L.length, L.reduce((n, c) => n + Profile.stars(c.id), 0)]; };
+    const J = window.Jurnal, st = J ? J.streak() : { cur: 0, best: 0 }, tg = J && J.target ? J.target() : { xp: 60 }, ex = J && J.day ? J.day() : { xp: 0 };
+    const pct = Math.min(100, Math.round((100 * ex.xp) / (tg.xp || 60)));
+    const now = new Date(), HR = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"], BL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const hr = now.getHours(), salam = hr < 11 ? "Selamat pagi" : hr < 15 ? "Selamat siang" : hr < 19 ? "Selamat sore" : "Selamat malam";
+    const lcP = lc ? Profile.c(lc.id) : null, lcS = lc ? subj(lc.subject) : null, lcK = lc && lc.khas && Games.get(lc.khas);
+    const lcPct = lc ? Math.round((100 * (lcP.read.length / Math.max(1, lc.cards.length) + lcP.quiz / 100 + (lcP.played ? 1 : 0))) / 3) : 0;
+    const MODES = [["#/tka", "🎯", "Simulasi TKA", "Ujian berwaktu, skor 200–800", "red"], ["#/acak", "🎡", "Putar Acak", "Roda pilihkan mapel & bab", "green"], ["#/maraton", "🏃", "Maraton", "Banyak bab, satu sesi", "purple"], ["#/lcc", "🏆", "Cerdas Cermat", "Babak wajib, lempar, rebutan", "blue"], ["#/arena", "🤖", "Lawan Bot", "Offline, 4 tingkat", "orange"], ["#/online", "🌐", "Main Online", "Room + voice call", "teal"]];
+    const tile = (bg, ic) => `<span class="ic-tile" style="--tc:${bg}">${ic}</span>`;
     app.innerHTML = `
-    <section class="hm-top">
-      <a class="hm-me" href="#/karakter">${U.av({ name: name || "?", c: 4, av: Profile.d.av }, 1)}</a>
-      <div class="hm-hi"><small>${name ? "Selamat datang kembali" : "Selamat datang di IPSeru!"}</small><h1>Halo, ${esc(name || "Pelajar")} 👋</h1><div class="hm-lv"><b>Lv ${Profile.level()}</b><span class="hp-bar"><i style="width:${pct}%"></i></span><small>${Profile.d.xp} XP</small></div></div>
-      ${lc ? `<a class="hm-cont" href="#/bab/${lc.id}"><small>Lanjutkan</small><b>${lc.icon} ${esc(lc.title)}</b><span>›</span></a>` : ""}
-    </section>
-    ${name ? "" : `<div class="namebox"><input id="nm" placeholder="Tulis namamu dulu, yuk" maxlength="20"><button class="btn" id="nmok">Simpan</button></div>`}
-    <section class="hm-quick" aria-label="Menu cepat">
-      <a href="#/jurnal" class="q-jr"><i>📅</i><b>Jurnal</b><small>Streak, jadwal, nilai</small></a>
-      <a href="#/akun"><i>👤</i><b>Akun</b><small>Masuk Google, sinkron</small></a>
-      <a href="#/acak" class="q-spin"><i>🎡</i><b>Putar Acak</b><small>Bingung mau belajar apa?</small></a>
-      <a href="#/maraton" class="q-mar"><i>🏃</i><b>Maraton</b><small>Banyak bab, satu sesi</small></a>
-      <a href="#/arena"><i>🤖</i><b>Lawan Bot</b><small>Offline, 4 tingkat</small></a>
-      <a href="#/lcc"><i>🏆</i><b>LCC</b><small>Cerdas cermat + bel</small></a>
-      <a href="#/online"><i>🌐</i><b>Online</b><small>Main + voice call</small></a>
-      <a href="#/karakter"><i>🎨</i><b>Karakter</b><small>Rambut, baju, latar</small></a>
-      <a href="#/tutorial"><i>🎓</i><b>Tutorial Game</b><small>Cara main + simulasi</small></a>
-      <a href="#/unggah"><i>📤</i><b>Unggah Materi</b><small>PDF/Word → game</small></a>
-      <a href="#/kurikulum"><i>🧭</i><b>Peta Kurikulum</b><small>CP resmi ↔ bab</small></a>
-      <a href="#/saran"><i>📮</i><b>Kirim Saran</b><small>Langsung ke admin</small></a>
-      <a href="#/pasang"><i>📲</i><b>Pasang App</b><small>Android, iPhone, PC</small></a>
-    </section>
-    <a class="hm-tka" href="#/tka"><i>🎯</i><div><b>Simulasi TKA SMA</b><small>Pilih PTN & prodi · ujian berwaktu · skor 200–800 · peluang lulus</small></div><span>›</span></a>
-    <section class="hm-browse" id="materi">
-      <div class="hm-bh"><h2>📚 Pilih Materi</h2><a class="btn sm ghost" href="panduan.pdf" target="_blank" rel="noopener">📘 Panduan</a></div>
-      <div class="sbj-row" role="tablist">${CONTENT.subjects.map((s) => { const [n, st] = sp(s); return `<button role="tab" data-sf="${s.id}" style="--sc:${s.color}" class="${s.id === hf.s ? "on" : ""}"><i>${s.icon}</i><b>${s.name}</b><small>${n} bab · ${st}★</small></button>`; }).join("")}</div>
-      <div class="hm-tools"><div class="seg" role="radiogroup" aria-label="Kelas">${[[0, "Semua"], [10, "Kelas 10"], [11, "Kelas 11"], [12, "Kelas 12"]].map(([k, l]) => `<button data-kf="${k}" class="${+hf.k === k ? "on" : ""}">${l}</button>`).join("")}</div><input id="chq" type="search" placeholder="🔎 Cari bab atau istilah di semua mapel…"></div>
+    <header class="lt"><small>${HR[now.getDay()]}, ${now.getDate()} ${BL[now.getMonth()]}</small><h1>Beranda</h1></header>
+    ${name ? "" : `<section class="ios-card hm-name"><b>${salam}! Siapa namamu?</b><div class="namebox"><input id="nm" placeholder="Tulis namamu" maxlength="20"><button class="btn" id="nmok">Simpan</button></div></section>`}
+    <a class="ios-card hm-streak" href="#/jurnal">
+      <span class="flame" aria-hidden="true"><i></i></span>
+      <span class="hs-t"><b>${st.cur}</b><span>hari beruntun</span><small>${st.cur ? `Terbaik ${st.best} hari` : "Belajar hari ini untuk mulai streak"}</small></span>
+      <span class="ring" style="--p:${pct}"><em>${ex.xp}<small>/${tg.xp} XP</small></em></span><span class="chev">›</span>
+    </a>
+    ${lc ? `<h2 class="ios-h">Lanjutkan belajar</h2>
+    <section class="ios-card hm-cont2">
+      <a class="hc-top" href="#/bab/${lc.id}"><span class="art" style="--sc:${lcS.color}">${lc.icon}${lcK ? `<b class="play">▶</b>` : ""}</span><span class="hc-t"><small>${lcS.icon} ${esc(lcS.name)} · ${U.KELAS_N[lc.kelas] || ""}</small><b>${esc(lc.title)}</b><span>${lcK ? `${lcK.icon} ${esc(lcK.name)}` : esc(lc.tagline || "")}</span></span></a>
+      <div class="hc-prog"><i style="width:${lcPct}%"></i></div>
+      <div class="hc-btns">${lcK ? `<a class="pill-btn pri" href="#/setup/${lcK.id}/${lc.id}${lcK.bot ? "/bot" : ""}">▶ Main</a>` : `<a class="pill-btn pri" href="#/kuis/${lc.id}">▶ Kuis</a>`}<a class="pill-btn" href="#/bab/${lc.id}/materi">📖 Materi</a></div>
+    </section>` : ""}
+    <div class="ios-hrow"><h2 class="ios-h">Mulai sekarang</h2><a href="#/main" class="ios-more">Semua ›</a></div>
+    <section class="hscroll">${MODES.map(([h, ic, t, d, c]) => `<a class="mode-tile ${c}" href="${h}"><b>${t}</b><small>${d}</small><i>${ic}</i></a>`).join("")}</section>
+    <section id="materi">
+      <div class="ios-hrow"><h2 class="ios-h">Pilih materi</h2><span class="ios-sub">${CONTENT.chapters.length} bab</span></div>
+      <div class="chips" role="tablist">${CONTENT.subjects.map((s) => { const [n, sx] = sp(s); return `<button role="tab" data-sf="${s.id}" style="--sc:${s.color}" class="${s.id === hf.s ? "on" : ""}" title="${n} bab · ${sx}★"><i>${s.icon}</i>${s.name}</button>`; }).join("")}</div>
+      <div class="seg ios-seg" role="radiogroup" aria-label="Kelas">${[[0, "Semua"], [10, "Kelas 10"], [11, "Kelas 11"], [12, "Kelas 12"]].map(([k, l]) => `<button data-kf="${k}" class="${+hf.k === k ? "on" : ""}">${l}</button>`).join("")}</div>
       <div id="chlist"></div>
+    </section>
+    <h2 class="ios-h">Lainnya</h2>
+    <section class="glist">
+      <a href="#/jurnal">${tile("#ff9f0a", "📅")}<span><b>Jurnal belajar</b><small>Kalender, jadwal, nilai & analisis</small></span><i class="chev">›</i></a>
+      <a href="#/tutorial">${tile("#30b0c7", "🎓")}<span><b>Tutorial & video</b><small>Cara main tiap game</small></span><i class="chev">›</i></a>
+      <a href="#/unggah">${tile("#5e5ce6", "📤")}<span><b>Unggah materi</b><small>PDF/Word jadi game</small></span><i class="chev">›</i></a>
+      <a href="#/kurikulum">${tile("#34c759", "🧭")}<span><b>Peta kurikulum</b><small>CP resmi ↔ bab</small></span><i class="chev">›</i></a>
+      <a href="panduan.pdf" target="_blank" rel="noopener">${tile("#8e8e93", "📘")}<span><b>Panduan PDF</b><small>Bergambar, untuk HP & PC</small></span><i class="chev">›</i></a>
+      <a href="#/pasang">${tile("#0a84ff", "📲")}<span><b>Pasang aplikasi</b><small>Android, iPhone, PC</small></span><i class="chev">›</i></a>
+      <a href="#/saran">${tile("#ff453a", "📮")}<span><b>Kirim saran</b><small>Langsung ke admin</small></span><i class="chev">›</i></a>
     </section>`;
     const list = $("#chlist");
     const draw = () => {
-      const q = U.norm($("#chq").value || "");
-      let L = q ? CONTENT.chapters.filter((c) => U.norm([c.title, c.tagline, ...(c.terms || []).map((t) => t[0]), ...c.cards.map((k) => k.t)].join(" ")).includes(q)) : CONTENT.chapters.filter((c) => c.subject === hf.s);
+      let L = CONTENT.chapters.filter((c) => c.subject === hf.s);
       if (+hf.k) L = L.filter((c) => c.kelas === +hf.k);
-      app.querySelectorAll("[data-sf]").forEach((x) => x.classList.toggle("on", !q && x.dataset.sf === hf.s));
-      if (!L.length) { list.innerHTML = `<p class="muted center">Tidak ada bab yang cocok${q ? ` dengan “${esc($("#chq").value)}”` : ""}.</p>`; return; }
+      app.querySelectorAll("[data-sf]").forEach((x) => x.classList.toggle("on", x.dataset.sf === hf.s));
+      if (!L.length) { list.innerHTML = `<p class="muted center">Belum ada bab untuk pilihan ini.</p>`; return; }
       const s = subj(hf.s);
-      list.innerHTML = (q ? `<p class="muted small">${L.length} bab cocok di semua mapel.</p>` : `<p class="muted small sdesc" style="--sc:${s.color}">${s.icon} ${esc(s.desc)}</p>`) +
-        [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); const G0 = G.filter((c) => !c.grp), G1 = G.filter((c) => c.grp); return G.length ? `<h3 class="kls"><span>${U.KELAS_N[k]}</span><small>${G.length} bab</small></h3><div class="ch-list">${G0.map(chRow).join("")}${G1.length ? `<div class="grp-lbl">💡 ${esc(G1[0].grp)}</div>${G1.map(chRow).join("")}` : ""}</div>` : ""; }).join("");
+      list.innerHTML = `<p class="ios-foot">${esc(s.desc)}</p>` + [10, 11, 12].map((k) => { const G = L.filter((c) => c.kelas === k); return G.length ? `<div class="glabel">${U.KELAS_N[k]} · ${G.length} bab</div><div class="glist ch-glist">${G.map(chRow).join("")}</div>` : ""; }).join("");
     };
-    app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; $("#chq").value = ""; store.set("ipseru-hf", hf); draw(); x.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
+    app.querySelectorAll("[data-sf]").forEach((x) => (x.onclick = () => { hf.s = x.dataset.sf; store.set("ipseru-hf", hf); draw(); x.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }));
     app.querySelectorAll("[data-kf]").forEach((x) => (x.onclick = () => { hf.k = +x.dataset.kf; store.set("ipseru-hf", hf); app.querySelectorAll("[data-kf]").forEach((y) => y.classList.toggle("on", y === x)); draw(); }));
-    $("#chq").oninput = draw;
     draw();
-    const on = app.querySelector(".sbj-row .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
+    const on = app.querySelector(".chips .on"); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
     const ok = $("#nmok");
     if (ok) ok.onclick = () => { const v = $("#nm").value.trim(); if (v) { Profile.d.name = v; Profile.save(); toast(`Halo, ${v}! 👋`); home(); } };
   }

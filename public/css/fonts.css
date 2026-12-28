@@ -2,3 +2,5 @@
    Baloo 2 dan Plus Jakarta Sans: SIL Open Font License 1.1 (Google Fonts). */
 @font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 400 800; font-display: swap; src: url(../fonts/baloo2.woff2) format("woff2"); }
 @font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url(../fonts/jakarta.woff2) format("woff2"); }
+/* Inter (SIL OFL 1.1, rsms/inter): huruf antarmuka bergaya iOS. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(../fonts/inter.woff2) format("woff2"); }

@@ -329,6 +329,6 @@
       q.parentNode.insertBefore(w, q);
     }
     new MutationObserver(() => widget()).observe(app, { childList: true });
-    window.Jurnal = { streak, analyze, today, exportData };
+    window.Jurnal = { streak, analyze, today, exportData, importData, target: () => D.tgt(), day: (k) => D.log()[k || today()] || { xp: 0, n: 0, min: 0 }, log: () => D.log(), nilai: () => D.nil(), jadwal: () => D.jad() };
   });
 })();

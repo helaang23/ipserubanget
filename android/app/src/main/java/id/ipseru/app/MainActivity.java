@@ -41,7 +41,7 @@ public final class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         final FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#6D28D9"));
+        root.setBackgroundColor(Color.parseColor("#000000"));
         try {
             webView = new WebView(this);
         } catch (Throwable t) {
