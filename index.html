@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <title>IPSeru! — Belajar SMA Lewat Game</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="IPSeru!">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="claude:search" content="Website belajar SMA berbasis gamifikasi dalam bahasa Indonesia: 157 bab Sosiologi, Geografi, Ekonomi, PPKn (termasuk bab ideologi), Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris. Setiap bab punya materi, glosarium, bank soal 50+ butir, soal HOTS, dan game khas. Ada Simulasi TKA SMA (pilih PTN dan prodi soshum, mapel pilihan, waktu sesuai ketentuan, skor 200–800, predikat, peluang lulus, analisis penguasaan bab). Main sendiri offline, melawan bot, LCC, satu perangkat, atau online.">
+  <meta name="description" content="Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, Bahasa Indonesia, dan Bahasa Inggris SMA lewat game. 157 bab, bank soal 50+ per bab, Simulasi TKA dengan peluang lulus PTN, bot, LCC, serta mode offline dan online.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔺</text></svg>">
+  <link rel="stylesheet" href="css/fonts.css?v=20261230">
+  <link rel="stylesheet" href="css/style.css?v=20261230">
+<script>/* Tema sebelum halaman digambar (hindari kedip). */(function(){var t="gelap";try{t=(JSON.parse(localStorage.getItem("ipseru-ui")||"{}").theme)||"gelap"}catch(e){}var d=t==="gelap"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.dataset.theme=t;window.__dark=d})();</script>
+  <link rel="stylesheet" href="css/dark.css?v=20261230" id="dark-css" media="all">
+  <script>document.getElementById("dark-css").media=window.__dark?"all":"not all";</script>
+  <link rel="stylesheet" href="css/ios.css?v=20261230">
+</head>
+<body>
+  <header class="hdr" id="navbar">
+    <div class="nb-l"><button class="nb-btn nb-back" id="nb-back" aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><a href="#/" class="logo"><span class="logo-i">🔺</span><span>IPS<em>eru!</em></span></a></div>
+    <div class="nb-t" id="nb-t"></div>
+    <div class="nb-r"><div id="hdr-online"></div><div id="hdr-prof"></div><a class="nb-pill" href="#/acak" id="nb-acak"><svg viewBox="0 0 24 24"><path d="M3 7h4c4 0 6 10 10 10h4M3 17h4c1.6 0 2.8-1.6 4-3.6M13 9.6C14.2 8 15.4 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg><span>Acak</span></a></div>
+  </header>
+  <main id="app"></main>
+  <div class="dock" id="dock">
+    <a class="ios-mini" id="mini" hidden></a>
+    <div class="dock-row">
+      <nav class="tabbar" aria-label="Navigasi utama">
+        <a href="#/" data-tb="home"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg><span>Beranda</span></a>
+        <a href="#/main" data-tb="main"><svg viewBox="0 0 24 24"><path d="M7.5 7h9a5 5 0 0 1 4.9 6l-.8 4a2.4 2.4 0 0 1-4.1 1.1L14.4 16H9.6l-2.1 2.1A2.4 2.4 0 0 1 3.4 17l-.8-4A5 5 0 0 1 7.5 7zM8 10v4M6 12h4M15.5 11.2h.01M17.5 13.2h.01"/></svg><span>Main</span></a>
+        <a href="#/kamu" data-tb="kamu"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></svg><span>Kamu</span></a>
+      </nav>
+      <a class="tb-search" href="#/cari" data-tb="cari" aria-label="Cari"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>
+    </div>
+  </div>
+  <footer class="ftr">IPSeru! · Belajar Sosiologi, Geografi, Ekonomi, PPKn, Sejarah, Matematika, B. Indonesia, dan B. Inggris SMA lewat permainan · Data: BPS, UUD 1945, UNCLOS, PP 37/2002, dll. · <a href="#/tutorial">Tutorial</a> · <a href="#/kurikulum">Kurikulum</a> · <a href="#/saran">Kirim saran</a><span class="apk-dl"> · <a href="https://github.com/helaang23/ipserubanget/releases/download/latest/IPSeru.apk" rel="noopener">📱 Unduh APK Android (offline)</a></span> · <a href="#/pasang">Cara pasang aplikasi</a></footer>
+  <script>if (location.protocol === "file:") document.querySelectorAll(".apk-dl").forEach(function (e) { e.remove(); });</script>
+  <script src="js/polyfill.js?v=20261230"></script>
+  <script src="js/config.js?v=20261230"></script>
+  <script src="js/content.js?v=20261230"></script>
+  <script src="js/content-pkn.js?v=20261230"></script>
+  <script src="js/content-sejarah.js?v=20261230"></script>
+  <script src="js/content-khas.js?v=20261230"></script>
+  <script src="js/content-sos2.js?v=20261230"></script>
+  <script src="js/content-geo2.js?v=20261230"></script>
+  <script src="js/content-eko2.js?v=20261230"></script>
+  <script src="js/content-pkn2.js?v=20261230"></script>
+  <script src="js/content-ideologi.js?v=20261230"></script>
+  <script src="js/content-sej2.js?v=20261230"></script>
+  <script src="js/content-islam.js?v=20261230"></script>
+  <script src="js/content-seru.js?v=20261230"></script>
+  <script src="js/content-mtk1.js?v=20261230"></script>
+  <script src="js/content-mtk2.js?v=20261230"></script>
+  <script src="js/content-mtk3.js?v=20261230"></script>
+  <script src="js/content-bindo.js?v=20261230"></script>
+  <script src="js/content-bing.js?v=20261230"></script>
+  <script src="js/content-user.js?v=20261230"></script>
+  <script src="js/content-glos.js?v=20261230"></script>
+  <script src="js/content-hots1.js?v=20261230"></script>
+  <script src="js/content-hots2.js?v=20261230"></script>
+  <script src="js/content-hots3.js?v=20261230"></script>
+  <script src="js/content-hots4.js?v=20261230"></script>
+  <script src="js/content-hots5.js?v=20261230"></script>
+  <script src="js/content-bank.js?v=20261230"></script>
+  <script src="js/avatar.js?v=20261230"></script>
+  <script src="js/games.js?v=20261230"></script>
+  <script src="js/games-party.js?v=20261230"></script>
+  <script src="js/games-khas.js?v=20261230"></script>
+  <script src="js/games-otak.js?v=20261230"></script>
+  <script src="js/games-seru.js?v=20261230"></script>
+  <script src="js/games-bot.js?v=20261230"></script>
+  <script src="js/games-solo.js?v=20261230"></script>
+  <script src="js/games-mtk.js?v=20261230"></script>
+  <script src="js/games-bab.js?v=20261230"></script>
+  <script src="js/games-bab-sos.js?v=20261230"></script>
+  <script src="js/games-bab-geo.js?v=20261230"></script>
+  <script src="js/games-bab-eko.js?v=20261230"></script>
+  <script src="js/games-bab-pkn.js?v=20261230"></script>
+  <script src="js/games-bab-ideo.js?v=20261230"></script>
+  <script src="js/games-bab-sej.js?v=20261230"></script>
+  <script src="js/games-bab-bahasa.js?v=20261230"></script>
+  <script src="js/games-dunia.js?v=20261230"></script>
+  <script src="js/content-bank2.js?v=20261230"></script>
+  <script src="js/content-fix.js?v=20261230"></script>
+  <script src="js/vendor/peerjs.min.js?v=20261230"></script>
+  <script src="js/hub.js?v=20261230"></script>
+  <script src="js/tka-data.js?v=20261230"></script>
+  <script src="js/tka-data2.js?v=20261230"></script>
+  <script src="js/tka-wacana.js?v=20261230"></script>
+  <script src="js/tka.js?v=20261230"></script>
+  <script src="js/pasang.js?v=20261230"></script>
+  <script src="js/tutor.js?v=20261230"></script>
+  <script src="js/tutorial.js?v=20261230"></script>
+  <script src="js/tutorial-demo.js?v=20261230"></script>
+  <script src="js/unggah.js?v=20261230"></script>
+  <script src="js/jurnal.js?v=20261230"></script>
+  <script src="js/akun.js?v=20261230"></script>
+  <script src="js/kurikulum.js?v=20261230"></script>
+  <script src="js/icons.js?v=20261230"></script>
+  <script src="js/ios.js?v=20261230"></script>
+  <script src="js/app.js?v=20261230"></script>
+  <script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));</script>
+</body>
+</html>
